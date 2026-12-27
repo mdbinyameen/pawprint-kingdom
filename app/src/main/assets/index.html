@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-rsWMw5cEYqvvAAgRydWYnAdkphqPOMgncaAFmyIc7Qs='; style-src 'self'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Pawprint Kingdom</title>
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">{"imports":{"three":"./vendor/build/three.module.min.js","three/addons/":"./vendor/examples/jsm/"}}</script>
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<canvas id="view" aria-label="Game view"></canvas>
+<div id="labels" aria-hidden="true"></div>
+
+<section id="hud" hidden>
+  <div class="status">
+    <div class="who"><b id="who"></b><span id="where"></span></div>
+    <div class="bar hp"><i id="hp"></i><span id="hpText"></span></div>
+    <div class="bar lv"><i id="lv"></i><span id="lvText"></span></div>
+  </div>
+  <button id="pauseBtn" class="round small" aria-label="Pause">II</button>
+  <button id="autoBtn" aria-pressed="false">Auto</button>
+  <p id="goal" role="status"></p>
+  <p id="found" role="status"></p>
+  <div id="boss" hidden><b id="bossName"></b><div class="bar foe"><i id="bossHp"></i><span id="bossText"></span></div></div>
+  <div id="stick" aria-hidden="true"><i></i></div>
+  <div class="actions">
+    <button id="smallBtn" class="round act"><em></em><b></b><span>N</span></button>
+    <button id="jumpBtn" class="round act"><b>Jump</b><span>Space</span></button>
+    <button id="attackBtn" class="round act main"><em></em><b></b><span>B</span></button>
+  </div>
+</section>
+
+<button id="exitBtn" class="round small" aria-label="Close the game">X</button>
+
+<div id="toast" role="status"></div>
+<div id="hurt"></div>
+<div id="fade"></div>
+<div id="cinema" hidden><p id="caption"></p><button id="skip">Skip</button></div>
+
+<section id="menu" class="screen">
+  <h1>Pawprint Kingdom</h1>
+  <p class="lead">Six heroes. Three worlds. One small pink friend.</p>
+  <ol id="runs"></ol>
+  <div class="stack">
+    <button id="playBtn" class="primary">Play</button>
+    <button id="newBtn" hidden>Start over</button>
+    <button id="indexBtn">Index</button>
+    <button id="setBtn">Settings</button>
+    <button id="galaxyBtn" hidden></button>
+    <button id="moonBtn" hidden></button>
+  </div>
+  <p class="keys touch">Touch: the round pad moves you, the round buttons jump and attack. Drag anywhere else to look around.</p>
+  <p class="keys">Move: WASD or arrows. Jump: Space. Attack: B. Small attack: N. Auto: U. Drag to look around.</p>
+</section>
+
+<section id="next" class="screen" hidden>
+  <h1 id="nextTitle"></h1>
+  <p id="nextText" class="lead"></p>
+  <div class="stack">
+    <button id="nextNow" class="primary"></button>
+    <button id="nextLater">Save and play later</button>
+  </div>
+</section>
+
+<section id="closed" class="screen" hidden>
+  <p class="lead">The game is closed. Your progress is saved.</p>
+  <button id="openBtn" class="primary">Open the game</button>
+  <button id="closedNew">Start over</button>
+</section>
+
+<section id="pause" class="screen" hidden>
+  <h2>Paused</h2>
+  <div class="stack">
+    <button id="resumeBtn" class="primary">Resume</button>
+    <button id="indexBtn2">Index</button>
+    <button id="setBtn2">Settings</button>
+    <button id="quitBtn">Quit to menu</button>
+  </div>
+</section>
+
+<dialog id="settings">
+  <h2>Settings</h2>
+  <label>Graphics <select id="quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+  <label>Sound <input id="volume" type="range" min="0" max="1" step="0.05"></label>
+  <label>Camera speed <input id="sens" type="range" min="0.4" max="2" step="0.1"></label>
+  <label>Screen shake <input id="shake" type="checkbox"></label>
+  <details><summary>Privacy</summary><p>This game collects no data. It has no ads, accounts, purchases or internet access. Progress is saved only on this device. Uninstalling the game erases it.</p></details>
+  <details><summary>Open source</summary><p>Built with three.js, © three.js authors, MIT License. The full licence is included with the app.</p></details>
+  <button id="closeSettings" class="primary">Done</button>
+</dialog>
+
+<dialog id="index" aria-labelledby="indexTitle">
+  <header><h2 id="indexTitle">Index</h2><p id="indexCount"></p><button id="closeIndex" class="primary">Done</button></header>
+  <div id="indexList" tabindex="0"></div>
+</dialog>
+
+<dialog id="confirm">
+  <h2>Start over?</h2>
+  <p>This erases your saved progress for every hero. Your index stays.</p>
+  <div class="row"><button id="confirmNo">Keep my progress</button><button id="confirmYes" class="danger">Start over</button></div>
+</dialog>
+</body>
+</html>

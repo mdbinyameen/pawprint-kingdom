@@ -1,0 +1,13 @@
+{
+  "name": "pawprint-kingdom",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "vendor": "node tools/vendor.mjs",
+    "test": "node tests/run.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  }
+}

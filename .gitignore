@@ -1,0 +1,16 @@
+node_modules/
+.gradle/
+build/
+out/
+local.properties
+app/src/main/assets/vendor/
+*.p12
+*.pfx
+*.jks
+*.keystore
+signing.properties
+*service-account*.json
+.claude/
+pictures/
+Pawprint Kingdom notes.md
+web/index.html

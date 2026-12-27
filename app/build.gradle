@@ -1,0 +1,45 @@
+plugins { id 'com.android.application' }
+
+// Signing details stay outside the repository. Without them the release build is unsigned.
+def env = { name -> System.getenv(name) ?: null }
+def release = new groovy.json.JsonSlurper().parse(rootProject.file('package.json')).version
+
+android {
+    namespace 'com.bmtechstudios.pawprintkingdom'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.bmtechstudios.pawprintkingdom'
+        minSdk 26
+        targetSdk 36
+        versionCode((env('VERSION_CODE') ?: '1').toInteger())
+        versionName release
+    }
+    signingConfigs {
+        upload {
+            if (env('PAWPRINT_KEYSTORE')) {
+                storeFile file(env('PAWPRINT_KEYSTORE'))
+                storePassword env('PAWPRINT_KEY_PASSWORD')
+                keyAlias env('PAWPRINT_KEY_ALIAS')
+                keyPassword env('PAWPRINT_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        // Test builds install next to the real app.
+        debug { applicationIdSuffix '.test' }
+        release { if (env('PAWPRINT_KEYSTORE')) signingConfig signingConfigs.upload }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint { abortOnError true }
+}
+
+dependencies { implementation 'androidx.webkit:webkit:1.12.1' }
+
+tasks.named('preBuild') {
+    doFirst {
+        if (!file('src/main/assets/vendor/build/three.module.min.js').exists()) throw new GradleException('Run "npm ci && npm run vendor" first')
+    }
+}

@@ -1,0 +1,14 @@
+body{margin:0;background:#fff8ec;color:#14242b;font:18px/1.55 "Segoe UI",system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:40px 20px 60px}
+h1{font-size:clamp(38px,9vw,64px);line-height:1.05;font-weight:900;margin:0 0 12px}
+h2{font-size:26px;font-weight:800;margin:44px 0 10px}
+p{margin:0 0 16px}
+a{color:#0d5562}
+.go{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 14px}
+.go a{padding:.7em 1.3em;border-radius:16px;background:#cfe4e4;color:#14242b;font-weight:800;text-decoration:none;box-shadow:0 4px 0 #8a9a9a}
+.go .main{background:#ff6393;color:#2d0614}
+a:focus-visible{outline:3px solid #0d5562;outline-offset:3px}
+img{display:block;width:100%;height:auto;border-radius:16px;margin-top:24px}
+ul{list-style:none;padding:0}
+#releases li{padding:12px 0;border-top:1px solid #d8d2c4}
+.small{font-size:15px}
