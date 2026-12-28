@@ -1,0 +1,35 @@
+cmake_minimum_required(VERSION 3.24)
+project(PawprintKingdom LANGUAGES C CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+
+# raylib 6.2 (zlib licence). -DFETCHCONTENT_SOURCE_DIR_RAYLIB=<folder> uses a copy that is already on the computer.
+include(FetchContent)
+set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(raylib URL https://github.com/raysan5/raylib/archive/refs/tags/6.2.zip
+  URL_HASH SHA256=7a0bc2d6ad385f244fac2947f9584520b654fb4fb7d6575856247f323cecb63a)
+FetchContent_MakeAvailable(raylib)
+
+file(GLOB GAME_SOURCES CONFIGURE_DEPENDS src/*.cpp)
+add_executable(pawprint ${GAME_SOURCES})
+target_link_libraries(pawprint PRIVATE raylib)
+get_target_property(RAYLIB_HEADERS raylib INTERFACE_INCLUDE_DIRECTORIES)
+target_include_directories(pawprint SYSTEM PRIVATE ${RAYLIB_HEADERS})
+target_compile_options(pawprint PRIVATE -Wall -Wextra)
+if(WIN32)
+  target_link_options(pawprint PRIVATE -static)
+endif()
+add_custom_command(TARGET pawprint POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/assets $<TARGET_FILE_DIR:pawprint>/assets)
+# A small program for checking how the characters look. Not part of the game.
+add_executable(look EXCLUDE_FROM_ALL tools/look.cpp src/gfx.cpp src/rig.cpp src/skin.cpp src/heroes.cpp src/foes.cpp)
+target_link_libraries(look PRIVATE raylib)
+target_include_directories(look SYSTEM PRIVATE ${RAYLIB_HEADERS})
+target_include_directories(look SYSTEM PRIVATE ${raylib_SOURCE_DIR}/examples/core) # For saving moving pictures.
+target_compile_options(look PRIVATE -Wall -Wextra)
+if(WIN32)
+  target_link_options(look PRIVATE -static)
+endif()
