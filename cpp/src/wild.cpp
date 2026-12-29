@@ -1,4 +1,4 @@
-// Signature attacks of the ladybug, hedgehog, heron and Thorn Boar, and what there is to find in the world.
+// Signature attacks of the ladybug and the Thorn Boar, and what there is to find in the world.
 #include "game.h"
 using namespace rules;
 
@@ -6,16 +6,9 @@ static float yawTo(V3 a, V3 b) { return std::atan2(b.x - a.x, b.z - a.z); }
 static float gapOf(float a, float b) { return std::atan2(std::sin(a - b), std::cos(a - b)); }
 
 void Game::strikeMore(Enemy &e, float dt) {
-  const KindInfo &k = KIND[e.kind]; V3 lead = hero.pos + V3{hero.vel.x, 0, hero.vel.z} * LEAD;
-  if (e.kind == LADYBUG) { // Opens its shell, flies over the hero and drops a row of seeds.
+  const KindInfo &k = KIND[e.kind]; { // Opens its shell, flies over the hero and drops a row of seeds.
     float up = smooth(0, .25f, e.t) * (1 - smooth(k.dashT - .2f, k.dashT, e.t)); e.hop = up * 2.6f; e.yaw += std::clamp(gapOf(yawTo(e.pos, hero.pos), e.yaw), -.9f * dt, .9f * dt); e.vel = ahead(e.yaw, k.dash * up); e.pos += e.vel * dt;
     if (e.t < .03f) say(S_WIND); if (e.shots < 6 && e.t > .22f + e.shots * .15f) { e.shots++; spots.push_back({onGround(e.pos + ahead(e.yaw, 1.4f)), 1.6f, 0, .55f, e.dmg, 0, k.tint}); say(S_SPIT); } if (e.t >= k.dashT) rest(e, .7f);
-  } else if (e.kind == HEDGEHOG) { // Rolls up and shoots its spines all around, twice. Jump over them, or roll between them.
-    for (int wave = 0; wave < (e.alpha ? 3 : 2); wave++) if (e.shots == wave && e.t > .05f + wave * .32f) { e.shots++; e.sqV += 6; say(S_SWISH); float off = yawTo(e.pos, lead) + wave * TAU / 24; for (int i = 0; i < 12; i++) { V3 d = ahead(off + i * TAU / 12); shots.push_back({e.pos + V3{0, .75f, 0} + d * .6f, d * 12.5f, .22f, e.dmg, .85f, 0, 3, false, Tint(0xe0c8a0)}); } burst(e.pos + V3{0, .7f, 0}, k.tint, 10, 6, 3, .12f); } if (e.t > (e.alpha ? 1.05f : k.dashT)) rest(e, .7f);
-  } else { // Climbs high above the hero, waits a moment, then dives like a spear. A miss leaves its beak in the ground.
-    if (e.t < .85f) { e.hop = smooth(0, .75f, e.t) * 7.5f; float d = flat(e.pos, lead); e.yaw = yawTo(e.pos, hero.pos); if (d > .4f) e.pos += ahead(yawTo(e.pos, lead), std::min(d / std::max(dt, .001f), 15.f) * dt * smooth(.1f, .4f, e.t)); }
-    else if (e.shots == 0) { e.shots = 1; e.aim = onGround(e.pos); spots.push_back({e.aim, 1.7f, 0, .5f, 0, -1, k.tint}); say(S_SPIT); }
-    else if (e.t > 1.12f && e.t < 1.35f) e.hop = 7.5f * (1 - smooth(1.12f, 1.35f, e.t)) - e.up * 1.2f; else if (e.t >= 1.35f) { say(S_BOOM); shake(.2f); burst(e.pos, Tint(0xb89a6a), 16, 8, 3, .2f); rings.push_back({onGround(e.pos, .1f), .3f, 10, 2.6f, 0, k.tint}); bool struck = flat(e.pos, hero.pos) < 1.9f && hero.pos.y < e.pos.y + 1.6f; if (struck) hurt(e.dmg, e.pos, 11); rest(e, struck ? .6f : 1.3f); e.stun = struck ? 0 : 1.3f; }
   }
 }
 /** The Thorn Boar: a raking wave of thorns, long charges that end at the trees, a volley of spines, a stamp that shakes the ground, and a great leap. */
@@ -41,8 +34,8 @@ void Game::explore(float dt) {
   areaWait -= dt; int now = world.areaAt(hero.pos.x, hero.pos.z); if (now == place) areaWait = std::max(areaWait, 1.f); else if (areaWait < 0) { place = now; areaWait = 2; if (bannerT <= 0) { banner = world.names[place]; bannerT = 2.6f; } }
   for (size_t i = 0; i < camps.size(); i++) {
     CampState &c = camps[i]; const Camp &w = world.camps[i]; float d = flat(hero.pos, w.pos); if (c.beaten) continue;
-    if (!c.awake && d < 24 && !boss() && !calmMeadow) { c.awake = true; c.left = 0; banner = std::string("Camp: ") + w.name; bannerT = 2.5f; say(S_ROAR); for (int n = 0; n < 5; n++) { Kind k = n < 2 ? w.guards[0] : n < 4 ? w.guards[1] : w.guards[2]; Enemy &e = spawn(k, w.pos + ahead(n * TAU / 5, n == 4 ? 0.f : 5.f)); e.camp = int(i); e.alpha = n == 4; e.reload = 1 + n * .4f; c.left++; } }
+    if (!c.awake && d < 24 && !boss() && !calmMeadow) { c.awake = true; c.left = 0; banner = std::string("Camp: ") + w.name; bannerT = 2.5f; say(S_ROAR); for (int n = 0; n < 5; n++) { Kind k = n < 2 ? w.guards[0] : n < 4 ? w.guards[1] : w.guards[2]; if (stage || k == BEETLE) k = bug(); Enemy &e = spawn(k, w.pos + ahead(n * TAU / 5, n == 4 ? 0.f : 5.f)); e.camp = int(i); e.alpha = n == 4; e.reload = 1 + n * .4f; c.left++; } }
     else if (c.awake && d > 58) { c.awake = false; for (auto &e : enemies) if (e.camp == int(i)) e.gone = true; }
   }
-  for (auto &s : stones) { s.t += dt; if (s.found || !s.open || flat(s.pos, hero.pos) > 1.8f || std::fabs(s.pos.y - hero.pos.y) > 3) continue; s.found = true; s.t = 0; found++; hero.hp = me().hp; hero.big = 0; say(S_BERRY); say(S_WIN); burst(s.pos + V3{0, 1.5f, 0}, Tint(2.2f, 1.7f, .5f), 60, 12, 2, .16f, true); rings.push_back({s.pos + V3{0, .2f, 0}, .4f, 14, 8, 0, Tint(0xffd24a)}); banner = found == int(stones.size()) ? "All paw stones found!" : TextFormat("Paw stone %i of %i", found, int(stones.size())); bannerT = 3; }
+  for (auto &s : stones) { s.t += dt; if (s.found || !s.open || flat(s.pos, hero.pos) > 1.8f || std::fabs(s.pos.y - hero.pos.y) > 3) continue; s.found = true; s.t = 0; found++; did(STONES); hero.hp = me().hp; hero.big = 0; say(S_BERRY); say(S_WIN); burst(s.pos + V3{0, 1.5f, 0}, Tint(2.2f, 1.7f, .5f), 60, 12, 2, .16f, true); rings.push_back({s.pos + V3{0, .2f, 0}, .4f, 14, 8, 0, Tint(0xffd24a)}); banner = found == int(stones.size()) ? "All paw stones found!" : TextFormat("Paw stone %i of %i", found, int(stones.size())); bannerT = 3; }
 }

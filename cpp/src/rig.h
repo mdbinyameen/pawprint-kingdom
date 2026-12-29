@@ -3,9 +3,13 @@
 #include "gfx.h"
 #include <vector>
 
-/** From CORAL on they live in the water and fire worlds and are drawn from the designs in animals.bin. */
-enum Kind { BEETLE, FOXCUB, BULLFROG, MAGPIE, GOAT, BADGER, SHROOM, LADYBUG, HEDGEHOG, HERON, SNAKE, BOAR, CORAL, CRAB, JELLY, STARFISH, LAVABALL, SALAMANDER, SCORPION, FIREANT, CLOWNFISH, PUFFER, SWORDFISH, ANGLER, BIGLAVA, ARMADILLO, CINDERCRAB, LAVASNAIL, KINDS };
-inline bool isBoss(Kind k) { return k == SNAKE || k == BOAR || k >= CLOWNFISH; }
+/** Everyone from the first version of the game, plus the magpie and the goat of the first meadow. From BEE on they are drawn from the designs in animals.bin. */
+enum Kind { BEETLE, MAGPIE, GOAT, LADYBUG, SNAKE, BOAR, BEE, GRASSHOPPER, CORAL, CRAB, JELLY, STARFISH, LAVABALL, SALAMANDER, SCORPION, FIREANT, WOLF, BEAR, DRAGONFLY, HAWK, BAT, OWL, GOLEM, RAM, RHINO, TORTOISE, CLOWNFISH, PUFFER, SWORDFISH, ANGLER, SHARK, CROC, ORCA, SERPENT, SEAWEED, KRAKEN, KINGCRAB, JELLYQUEEN, BIGLAVA, ARMADILLO, CINDERCRAB, LAVASNAIL, DRAGON, LION, PHOENIX, DINO, KINDS };
+/** The first kind that is drawn from a figure. */
+constexpr int FILMED = BEE;
+inline bool isBoss(Kind k) { return k == SNAKE || k == BOAR || k >= WOLF; }
+/** How high above the ground it always flies. */
+inline float hover(Kind k) { return k == BEE ? .9f : k == DRAGONFLY || k == BAT ? 1.1f : k == HAWK || k == OWL || k == PHOENIX ? .8f : 0; }
 
 struct Rig {
   struct Joint { int parent; V3 pos, rot, size; };

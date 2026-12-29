@@ -5,7 +5,7 @@
 #include <string>
 
 #if defined(GRAPHICS_API_OPENGL_ES3)
-static const std::string HEAD = "#version 300 es\nprecision highp float;precision highp int;\n";
+static const std::string HEAD = "#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;\n";
 #else
 static const std::string HEAD = "#version 330\n";
 #endif
@@ -154,7 +154,7 @@ void Gfx::open(int shadowPixels) {
 }
 void Gfx::resize(int w, int h, float sharp) {
   if (sceneT.id) { UnloadRenderTexture(sceneT); for (auto &b : bloomT) UnloadRenderTexture(b); } W = int(w * sharp); H = int(h * sharp);
-  sceneT = LoadRenderTextureEx(W, H, PIXELFORMAT_UNCOMPRESSED_R16G16B16A16); SetTextureFilter(sceneT.texture, TEXTURE_FILTER_BILINEAR); for (auto &b : bloomT) { b = LoadRenderTextureEx(W / 4, H / 4, PIXELFORMAT_UNCOMPRESSED_R16G16B16A16); SetTextureFilter(b.texture, TEXTURE_FILTER_BILINEAR); SetTextureWrap(b.texture, TEXTURE_WRAP_CLAMP); }
+  static int kind = PIXELFORMAT_UNCOMPRESSED_R16G16B16A16; sceneT = LoadRenderTextureEx(W, H, kind); if (kind != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 && !rlFramebufferComplete(sceneT.id)) { TraceLog(LOG_WARNING, "This phone has no bright pictures, using plain ones"); UnloadRenderTexture(sceneT); kind = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8; sceneT = LoadRenderTextureEx(W, H, kind); } SetTextureFilter(sceneT.texture, TEXTURE_FILTER_BILINEAR); for (auto &b : bloomT) { b = LoadRenderTextureEx(W / 4, H / 4, kind); SetTextureFilter(b.texture, TEXTURE_FILTER_BILINEAR); SetTextureWrap(b.texture, TEXTURE_WRAP_CLAMP); }
 }
 void Gfx::close() { UnloadRenderTexture(sceneT); for (auto &b : bloomT) UnloadRenderTexture(b); for (Shader s : {finish, blur, bright}) UnloadShader(s); }
 /** Sorted into squares of land, so only what can be seen is drawn. */
@@ -187,11 +187,11 @@ void Gfx::render(const Camera3D &cam, const Light &l, float time, V3 focus, V3 f
   V3 gaze = Vector3Normalize(cam.target - cam.position); auto seen = [&](V3 c, float r, float most) { V3 d = c - cam.position; d.y = 0; float far = Vector3Length(d); return far < most + r && Vector3DotProduct(d, gaze) > far * .35f - r * 1.3f; }; for (int i = 0; i < FXSHAPES; i++) for (int k = 0; k < 2; k++) upload(fxs[i][k], fxList[i][k].data(), int(fxList[i][k].size()), sizeof(FxInst));
   // The sun's view. It moves in whole pixels, so shadow edges do not crawl.
   constexpr float R = 34; V3 f = focus; f.x = std::round(f.x); f.z = std::round(f.z); Matrix lv = MatrixLookAt(f + l.sunDir * 70.f, f, {0, 1, 0}), lvp = MatrixMultiply(lv, MatrixOrtho(-R, R, -R, R, 1, 160)); rlDisableBackfaceCulling(); rlEnableDepthTest(); rlEnableDepthMask();
-  if (shadows) { rlEnableFramebuffer(shadowFbo); rlViewport(0, 0, shadowSize, shadowSize); rlClearScreenBuffers(); rlEnableShader(depth); set(depth, "vp", lvp); set(depth, "time", time); for (int i = 0; i < BEAD; i++) { set(depth, "isBox", i == BOX ? 1.f : 0.f); for (Patch &p : fixed[i]) if (flat(p.c, f) < 66) drawBuf(p.b, p.b.n); drawBuf(shape[i], shape[i].n); } rlEnableShader(skinDepth); set(skinDepth, "vp", lvp); for (auto &d : skinList) { rlSetUniform(loc(skinDepth, "bones"), d.bones.data(), RL_SHADER_UNIFORM_VEC4, int(d.bones.size() / 4)); drawBuf(skins[d.id], -1); } rlDisableShader(); rlDisableFramebuffer(); }
+  if (shadows) { rlEnableFramebuffer(shadowFbo); rlViewport(0, 0, shadowSize, shadowSize); rlClearScreenBuffers(); rlEnableShader(depth); set(depth, "vp", lvp); set(depth, "time", time); for (int i = 0; i < BEAD; i++) { set(depth, "isBox", i == BOX ? 1.f : 0.f); for (Patch &p : fixed[i]) if (flat(p.c, f) < 66) drawBuf(p.b, p.b.n); drawBuf(shape[i], shape[i].n); } rlEnableShader(skinDepth); set(skinDepth, "vp", lvp); for (auto &d : skinList) { if (flat(d.at, f) > 30) continue; rlSetUniform(loc(skinDepth, "bones"), d.bones.data(), RL_SHADER_UNIFORM_VEC4, int(d.bones.size() / 4)); drawBuf(skins[d.id], -1); } rlDisableShader(); rlDisableFramebuffer(); }
   BeginTextureMode(sceneT); ClearBackground(BLACK); rlDisableBackfaceCulling(); rlEnableDepthTest(); rlDisableColorBlend(); rlActiveTextureSlot(1); rlEnableTexture(shadowTex);
   Matrix view = MatrixLookAt(cam.position, cam.target, cam.up), vp = MatrixMultiply(view, MatrixPerspective(cam.fovy * DEG2RAD, double(W) / H, .1, 900));
   common(lit, vp, l, cam, time, feet, lvp); set(lit, "shadeOn", shadows ? 1.f : 0.f); for (int i = 0; i < SHAPES; i++) { set(lit, "isBox", i == BOX ? 1.f : 0.f); for (Patch &p : fixed[i]) if (seen(p.c, 30, i == BEAD ? 55 : 330)) { drawBuf(p.b, p.b.n); shapesDrawn += p.b.n; } drawBuf(shape[i], shape[i].n); }
-  common(skinP, vp, l, cam, time, feet, lvp); set(skinP, "shadeOn", shadows ? 1.f : 0.f); for (auto &d : skinList) { set(skinP, "white", d.white); set(skinP, "glowing", d.glow); rlSetUniform(loc(skinP, "bones"), d.bones.data(), RL_SHADER_UNIFORM_VEC4, int(d.bones.size() / 4)); drawBuf(skins[d.id], -1); } skinList.clear();
+  common(skinP, vp, l, cam, time, feet, lvp); set(skinP, "shadeOn", shadows ? 1.f : 0.f); for (auto &d : skinList) { if (!seen(d.at, 9, 200)) continue; set(skinP, "white", d.white); set(skinP, "glowing", d.glow); rlSetUniform(loc(skinP, "bones"), d.bones.data(), RL_SHADER_UNIFORM_VEC4, int(d.bones.size() / 4)); drawBuf(skins[d.id], -1); } skinList.clear();
   common(dirt, vp, l, cam, time, feet, lvp); set(dirt, "shadeOn", shadows ? 1.f : 0.f); for (Patch &p : ground) if (seen(p.c, 52, 420)) drawBuf(p.b, -1);
   common(blades, vp, l, cam, time, feet, lvp); set(blades, "shadeOn", shadows ? 1.f : 0.f); V3 look = Vector3Normalize(cam.target - cam.position); for (Patch &p : grass) { V3 d = p.c - cam.position; d.y = 0; if (Vector3Length(d) < 66 && Vector3DotProduct(d, look) > -18) drawBuf(p.b, p.b.n); }
   common(skyP, vp, l, cam, time, feet, lvp); drawBuf(skyB, -1); // Drawn last of the solid things, only where nothing covers it.

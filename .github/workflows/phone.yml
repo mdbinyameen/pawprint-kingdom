@@ -1,0 +1,82 @@
+name: Phone version (C++)
+
+# Every push to the C++ branch builds the phone app and plays it on a pretend phone.
+# A tag that starts with phone-test- also puts the app on the releases page, as a test version.
+on:
+  push:
+    branches: [feature/cpp-game]
+    tags: ['phone-test-*']
+    paths: ['cpp/**', '.github/workflows/phone.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phone-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: '21' }
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with: { gradle-version: '8.13', cache-disabled: true }
+      - name: Keep the same test key, so a new test version can install over the last one
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: { path: ~/.android/debug.keystore, key: phone-test-key-1 }
+      - name: Make the test key if there is none yet
+        run: |
+          mkdir -p ~/.android
+          test -f ~/.android/debug.keystore || keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Pawprint Kingdom test'
+      - run: gradle --no-daemon assembleRelease
+        working-directory: cpp/android
+      - name: The app must ask for no permissions
+        run: |
+          aapt2="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2"
+          "$aapt2" dump permissions cpp/android/build/outputs/apk/release/*.apk | tee permissions.txt
+          if grep -q '^uses-permission' permissions.txt; then echo "Unexpected permission"; exit 1; fi
+          cp cpp/android/build/outputs/apk/release/*.apk Pawprint-Kingdom-phone.apk; ls -l Pawprint-Kingdom-phone.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: phone-apk, path: Pawprint-Kingdom-phone.apk, if-no-files-found: error }
+
+  play:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: phone-apk }
+      - name: Play on a pretend phone
+        run: bash cpp/android/tools/pretend-phone.sh Pawprint-Kingdom-phone.apk shots
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: phone-pictures, path: shots }
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/phone-test-')
+    needs: [apk, play]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: phone-apk }
+      - run: |
+          sha256sum Pawprint-Kingdom-phone.apk > SHA256SUMS
+          gh release create "$TAG" --verify-tag --prerelease --title "Pawprint Kingdom for Android phones (test ${TAG##*-})" --notes-file cpp/android/release-notes.md Pawprint-Kingdom-phone.apk SHA256SUMS

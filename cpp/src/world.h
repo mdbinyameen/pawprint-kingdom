@@ -5,9 +5,9 @@
 #include "rig.h"
 
 enum Area { MOSSWAY, PINES, LAKE, RUINS, HEIGHTS, AREAS };
-/** Grass for everyone. The cat and dog go on to Coral Deep and Ember Hollow, the elephant and giraffe to Pearl Reef and Crimson Crater. */
-enum Theme { MEADOWS, CORAL_DEEP, EMBER, PEARL, CRIMSON, THEMES };
-/** A place with guards. Beating them opens its paw stone. */
+/** WAR is the land of the final battle: one wide field. Grass for everyone. The cat and dog go on to Coral Deep and Ember Hollow, the elephant and giraffe to Pearl Reef and Crimson Crater. */
+enum Theme { MEADOWS, CORAL_DEEP, EMBER, PEARL, CRIMSON, WAR, THEMES };
+/** A place with guards. Beating them opens its paw stone. BEETLE stands for the hero's own small enemy, and in the water and fire everyone is that. */
 struct Camp { const char *name; V3 pos; Kind guards[3]; };
 
 class World {
@@ -20,5 +20,5 @@ public:
   float clear(V3 from, V3 dir, float dist) const;
 private:
   static constexpr int N = 350, TILE = 35; static constexpr float SIZE = 700, CELL = SIZE / N; std::vector<float> grid; Light lights[AREAS];
-  static float shape(float x, float z); /** How much of each area is in this place. Together 1. */ static void mix(float x, float z, float out[AREAS]);
+  static inline bool WIDE = false; static float shape(float x, float z); /** How much of each area is in this place. Together 1. */ static void mix(float x, float z, float out[AREAS]);
 };
