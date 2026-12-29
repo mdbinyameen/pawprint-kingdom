@@ -1,11 +1,10 @@
 name: Phone version (C++)
 
 # Every push to the C++ branch builds the phone app and plays it on a pretend phone.
-# A tag that starts with phone-test- also puts the app on the releases page, as a test version.
+# The app that passed is then put on the releases page by hand.
 on:
   push:
     branches: [feature/cpp-game]
-    tags: ['phone-test-*']
     paths: ['cpp/**', '.github/workflows/phone.yml']
 
 permissions:
@@ -61,22 +60,3 @@ jobs:
         if: always()
         with: { name: phone-pictures, path: shots }
 
-  release:
-    if: startsWith(github.ref, 'refs/tags/phone-test-')
-    needs: [apk, play]
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-      TAG: ${{ github.ref_name }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { name: phone-apk }
-      - run: |
-          sha256sum Pawprint-Kingdom-phone.apk > SHA256SUMS
-          gh release create "$TAG" --verify-tag --prerelease --title "Pawprint Kingdom for Android phones (test ${TAG##*-})" --notes-file cpp/android/release-notes.md Pawprint-Kingdom-phone.apk SHA256SUMS

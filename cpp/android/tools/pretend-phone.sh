@@ -22,7 +22,10 @@ size=$("$adb" shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); short=${size%x
 tap() { "$adb" shell input tap $((long * $1 / 100)) $((short * $2 / 100)); }
 "$adb" shell settings put secure immersive_mode_confirmations confirmed
 "$adb" shell am start -W -n "$app/com.bmtechstudios.pawprintkingdom.GameActivity"; sleep 25; alive start; picture 1-start
-tap 22 50; sleep 6; alive menu; picture 2-menu
+tap 9 60; sleep 6; alive menu; picture 2-setup
+tap 54 66; sleep 12; alive play; picture 2-the-game
+"$adb" root > /dev/null; sleep 4; timeout 60 "$adb" wait-for-device
+"$adb" shell cat "/data/data/$app/files/settings.txt" | tee "$out/settings.txt"; grep -q " 1\s*$" "$out/settings.txt" || { echo "The Play buttons did not work"; exit 1; }
 "$adb" shell input keyevent KEYCODE_HOME; sleep 3; "$adb" shell am start -n "$app/com.bmtechstudios.pawprintkingdom.GameActivity"; sleep 8; alive 'coming back'; picture 3-back
 "$adb" shell am force-stop "$app"; sleep 2
 "$adb" shell am start -W -n "$app/com.bmtechstudios.pawprintkingdom.FinalBattle"; sleep 25; alive battle; picture 4-battle
