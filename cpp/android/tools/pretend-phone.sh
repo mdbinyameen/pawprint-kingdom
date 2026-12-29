@@ -2,7 +2,7 @@
 # Starts a pretend phone, plays the app with taps, saves pictures, and fails when the app crashes or a picture stays empty.
 set -euo pipefail
 apk=$1 out=$2 app=com.bmtechstudios.pawprintkingdom.next
-mkdir -p "$out"
+export ANDROID_AVD_HOME="$HOME/avd"; mkdir -p "$out" "$ANDROID_AVD_HOME"
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules > /dev/null
 sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
 bin="$ANDROID_HOME/cmdline-tools/latest/bin" image='system-images;android-34;google_apis;x86_64'
@@ -11,6 +11,7 @@ bin="$ANDROID_HOME/cmdline-tools/latest/bin" image='system-images;android-34;goo
 echo no | "$bin/avdmanager" create avd -n phone -k "$image" -d pixel_5 --force > /dev/null
 "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 -cores 4 > "$out/phone.log" 2>&1 &
 adb="$ANDROID_HOME/platform-tools/adb"
+sleep 5; kill -0 $! || { cat "$out/phone.log"; exit 1; }
 timeout 300 "$adb" wait-for-device
 timeout 300 bash -c "until [ \"\$('$adb' shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')\" = 1 ]; do sleep 3; done"
 "$adb" install "$apk"
