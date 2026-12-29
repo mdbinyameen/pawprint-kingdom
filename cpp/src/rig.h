@@ -4,12 +4,12 @@
 #include <vector>
 
 /** Everyone from the first version of the game, plus the magpie and the goat of the first meadow. From BEE on they are drawn from the designs in animals.bin. */
-enum Kind { BEETLE, MAGPIE, GOAT, LADYBUG, SNAKE, BOAR, BEE, GRASSHOPPER, CORAL, CRAB, JELLY, STARFISH, LAVABALL, SALAMANDER, SCORPION, FIREANT, WOLF, BEAR, DRAGONFLY, HAWK, BAT, OWL, GOLEM, RAM, RHINO, TORTOISE, CLOWNFISH, PUFFER, SWORDFISH, ANGLER, SHARK, CROC, ORCA, SERPENT, SEAWEED, KRAKEN, KINGCRAB, JELLYQUEEN, BIGLAVA, ARMADILLO, CINDERCRAB, LAVASNAIL, DRAGON, LION, PHOENIX, DINO, KINDS };
+enum Kind { BEETLE, MAGPIE, GOAT, LADYBUG, SNAKE, BOAR, BEE, GRASSHOPPER, CORAL, CRAB, JELLY, STARFISH, LAVABALL, SALAMANDER, SCORPION, FIREANT, WOLF, BEAR, DRAGONFLY, HAWK, BAT, OWL, GOLEM, RAM, RHINO, TORTOISE, CLOWNFISH, PUFFER, SWORDFISH, ANGLER, SHARK, CROC, ORCA, SERPENT, SEAWEED, KRAKEN, KINGCRAB, JELLYQUEEN, BIGLAVA, ARMADILLO, CINDERCRAB, LAVASNAIL, DRAGON, LION, PHOENIX, DINO, TREEFROG, PARROT, ANTEATER, JAGUAR, HARPY, COBRA, CATERPILLAR, MOLE, WEASEL, HEDGEHOG, KINDS };
 /** The first kind that is drawn from a figure. */
 constexpr int FILMED = BEE;
-inline bool isBoss(Kind k) { return k == SNAKE || k == BOAR || k >= WOLF; }
+inline bool isBoss(Kind k) { return k == SNAKE || k == BOAR || (k >= WOLF && k <= DINO) || (k >= JAGUAR && k != CATERPILLAR); }
 /** How high above the ground it always flies. */
-inline float hover(Kind k) { return k == BEE ? .9f : k == DRAGONFLY || k == BAT ? 1.1f : k == HAWK || k == OWL || k == PHOENIX ? .8f : 0; }
+inline float hover(Kind k) { return k == BEE ? .9f : k == DRAGONFLY || k == BAT ? 1.1f : k == HAWK || k == OWL || k == PHOENIX || k == HARPY || k == PARROT ? .8f : 0; }
 
 struct Rig {
   struct Joint { int parent; V3 pos, rot, size; };
@@ -46,8 +46,8 @@ enum Move { NONE, HIT_R, HIT_L, WAVE, SIGN, ROLL };
 /** How much ground two steps cover at this speed. The feet use the same number, so they never slide. */
 inline float strideOf(float speed) { return mixf(1.75f, 3.6f, smooth(1.5f, 8, speed)); }
 struct HeroBody {
-  Rig rig; int kind; bool dog; int neck[3] = {}, atlas = 0, trunk[5] = {}, body, chest, head, arm[2], fore[2], wrist[2], finger[2][4][2], leg[2], shin[2], ankle[2], toe[2], ear[2], tail[5], sprout, eye, brow, mouth; int element = 0; /** which: 0 cat, 1 dog, 2 elephant, 3 giraffe. form: 0 grass, 1 water, 2 fire. */ explicit HeroBody(int which = 0, bool pink = false, int form = 0);
-  float rise = 0; /** How fast it moves up or down, for the jump. */ private: void catMove(float t, Move m, float k); void dogMove(float t, Move m, float k); void elephantMove(float t, Move m, float k); void giraffeMove(float t, Move m, float k);
+  Rig rig; int kind; bool dog; int neck[3] = {}, atlas = 0, trunk[5] = {}, body, chest, head, arm[2], fore[2], wrist[2], finger[2][4][2], leg[2], shin[2], ankle[2], toe[2], ear[2], tail[5], sprout, eye, brow, mouth; int element = 0; /** which: 0 cat, 1 dog, 2 elephant, 3 giraffe, 4 gorilla, 5 rabbit. form: 0 grass, 1 water, 2 fire; for the gorilla 0 mom, 1 black, 2 rainbow. */ explicit HeroBody(int which = 0, bool pink = false, int form = 0);
+  float rise = 0; /** How fast it moves up or down, for the jump. */ private: void catMove(float t, Move m, float k); void dogMove(float t, Move m, float k); void elephantMove(float t, Move m, float k); void giraffeMove(float t, Move m, float k); void gorillaMove(float t, Move m, float k); void rabbitMove(float t, Move m, float k); void buildGorilla(bool baby, int look);
   void stride(float walk, float run, float lean); /** Bends hip and knee so the ankle is at this place, measured from the ground under the hero. */ void reach(int side, V3 at, float pitch); void plant(); void grip(int side, float curl, float spread, float bend = 0); void swing(float t);
   struct Spring { V3 at{0, 0, 0}, v{0, 0, 0}; } springs[13]; float last = -1; public:
   /** walk: grows with every step taken. lean: into a turn. mood: 0 calm, 1 fierce. k: how far the move is, 0 to 1. */

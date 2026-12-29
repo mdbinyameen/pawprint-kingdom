@@ -4,11 +4,13 @@
 #include <cmath>
 
 namespace rules {
-constexpr float HEART_EVERY = 5, JUMP_DAMAGE = 10, BERRY_HEAL = .5f;
+constexpr float HERO_MORE = 1.03f; // Every hero has 3% more health and damage in every attack, and the pink friends' hearts too. Enemies and bosses do not.
+constexpr float HEART_EVERY = 5, JUMP_DAMAGE = 10 * HERO_MORE, BERRY_HEAL = .5f;
 /** Both normal attacks do the same damage for every hero. */
-constexpr float NORMAL_DAMAGE = 5;
+constexpr float NORMAL_DAMAGE = 5 * HERO_MORE;
 
-enum Animal { CAT, DOG, ELEPHANT, GIRAFFE, ANIMALS };
+enum Animal { CAT, DOG, ELEPHANT, GIRAFFE, RABBIT, GORILLA, ANIMALS };
+constexpr int WORLDLY = 4; // The first four heroes each go through grass, water and fire. The rabbit and the gorilla have one world of their own.
 /** One attack: how long it takes, how long until it is ready again, and how far it reaches. */
 struct Attack { const char *name, *label; float time, wait, reach; };
 /** scale: every hero after the cat doubles all health and damage, for itself and for its enemies. Each hero also has 60 health on top. dmg: the signature move. */
@@ -17,7 +19,9 @@ constexpr HeroInfo HEROES[ANIMALS] = {
   {"Cat", 1, 100 + 60, 25, 20, {"Claws", "Claws", .36f, .4f, 2.9f}, {"Purr", "Purr", .7f, 1.2f, 4.6f}, {"Vine whip", "Whip", .78f, 3, 7.8f}},
   {"Dog", 2, 200 + 60, 50, 40, {"Bite", "Bite", .4f, .44f, 2.9f}, {"Growl", "Growl", .74f, 1.2f, 4.6f}, {"Fang rush", "Rush", .85f, 3, 4.2f}},
   {"Elephant", 4, 400 + 60, 100, 80, {"Trunk swing", "Trunk", .44f, .48f, 3.1f}, {"Stomp", "Stomp", .76f, 1.2f, 4.8f}, {"Boulder slam", "Boulder", 1.0f, 3, 4.6f}},
-  {"Giraffe", 8, 800 + 60, 200, 160, {"High kick", "Kick", .46f, .5f, 3.1f}, {"Neck swing", "Neck", .8f, 1.2f, 5}, {"Sky hammer", "Hammer", 1.0f, 3, 4.3f}, .82f}};
+  {"Giraffe", 8, 800 + 60, 200, 160, {"High kick", "Kick", .46f, .5f, 3.1f}, {"Neck swing", "Neck", .8f, 1.2f, 5}, {"Sky hammer", "Hammer", 1.0f, 3, 4.3f}, .82f},
+  {"Rabbit", 1, 170, 35, 20, {"Double kick", "Kick", .4f, .44f, 3}, {"Thump", "Thump", .7f, 1.2f, 4.7f}, {"Clover hop", "Hop", 1.15f, 3, 3.7f}},
+  {"Gorilla", 1, 870, 190, 75, {"Knuckle punch", "Punch", .42f, .46f, 3.1f}, {"Chest beat", "Beat", .9f, 1.2f, 5}, {"Banana throw", "Banana", .9f, 3, 13}}}; // Starts small again, with its own numbers.
 
 /** Everyone starts with only the signature move and the jump. The other three moves are hidden, and every hero finds them in its own way. The game never says how: that is the surprise. */
 enum Skill { FIRST, SECOND, DODGE, SKILLS };
@@ -28,10 +32,13 @@ constexpr Secret SECRETS[ANIMALS][SKILLS] = {
   {{BERRIES, 3}, {BOSS, 1}, {STONES, 1}},
   {{LEADERS, 1}, {BERRIES, 6}, {STOMPS, 10}},
   {{STOMPS, 5}, {BOSS, 1}, {BERRIES, 8}},
-  {{LEADERS, 2}, {STONES, 2}, {BOSS, 1}}};
+  {{LEADERS, 2}, {STONES, 2}, {BOSS, 1}},
+  {{STONES, 1}, {STOMPS, 8}, {LEADERS, 1}},
+  {{STOMPS, 6}, {LEADERS, 1}, {BERRIES, 5}}};
 
 struct Stats { float hp, dmg; };
 constexpr float eased(float n) { return n * .9f; }
+constexpr float FOE_LESS = .95f; // Every enemy and boss has 5% less health and damage, also in the final battle. The heroes keep theirs.
 /** One part of a world, up to its boss. dmg: the signature move, and fight: during the boss fight. */
 struct Phase { int bossLevel; Stats minion, boss; float dmg, fight; };
 /** Every hero grows from grass to water to fire, each in a world of its own. hp, dmg and heart are before the doubling of each hero. */
@@ -43,8 +50,19 @@ constexpr Stage STAGES[ELEMENTS] = {
   {"fire", 600, 50, .4f, "Fireberry", 2, {{50, {100, 50}, {125, 130}, 130, 130}, {100, {100, 50}, {460, 250}, 130, 130}, {}}}};
 /** The last boss of the grass worlds has this much less health. */
 constexpr float MEADOW_BOSS_LESS = 20;
-constexpr const char *SIGNS[ELEMENTS][ANIMALS] = {{"Vine whip", "Fang rush", "Boulder slam", "Sky hammer"}, {"Wave whip", "Tide rush", "Tidal slam", "Storm hammer"}, {"Flame whip", "Blaze rush", "Lava slam", "Meteor hammer"}};
-inline HeroInfo heroOf(Animal a, int e) { HeroInfo h = HEROES[a]; h.hp = STAGES[e].hp * h.scale + 60; h.dmg = STAGES[e].parts[0].dmg * h.scale; h.heart = STAGES[e].heart * h.scale; h.sign.name = SIGNS[e][a]; return h; }
+constexpr const char *SIGNS[ELEMENTS][WORLDLY] = {{"Vine whip", "Fang rush", "Boulder slam", "Sky hammer"}, {"Wave whip", "Tide rush", "Tidal slam", "Storm hammer"}, {"Flame whip", "Blaze rush", "Lava slam", "Meteor hammer"}};
+/** The gorilla has one world in three ages: the mom, the grown baby, and the great gorilla. The enemies' health is written 50 lower here, because enemy() adds 50. */
+constexpr Stage JUNGLE = {"the jungle", 810, 75, .5f, "Banana", 3, {{20, {180, 80}, {370, 180}, 190, 190}, {60, {210, 95}, {590, 260}, 210, 210}, {100, {270, 110}, {850, 330}, 240, 240}}};
+/** Clover Moon has numbers of its own, which are the final ones: own() takes back what enemy() adds. */
+constexpr Stats own(float hp, float dmg) { return {(hp + 5) / .9f - 50, dmg / .9f}; }
+constexpr Stage CLOVER_MOON = {"Clover Moon", 110, 20, .8f, "Clover", 3, {{20, own(59, 14.5f), own(95, 37), 35, 35}, {55, own(68, 19), own(140, 64), 50, 80}, {101, own(95, 55), own(165, 82), 80, 80}}};
+constexpr float OLDER = 100; // More health in every age.
+constexpr int worldsOf(int who) { return who >= WORLDLY ? 1 : int(ELEMENTS); }
+constexpr const Stage &stageOf(int who, int e) { return who == GORILLA ? JUNGLE : who == RABBIT ? CLOVER_MOON : STAGES[e]; }
+/** Its egg: black or rainbow, half and half. A rainbow one comes at most once in this many games, and its gorilla has this many times the health and damage. */
+enum Egg { NO_EGG, BLACK_EGG, RAINBOW_EGG };
+constexpr float RAINBOW_CHANCE = .5f, RAINBOW_TIMES = 2; constexpr int RAINBOW_EVERY = 5;
+inline HeroInfo heroOf(Animal a, int e) { HeroInfo h = HEROES[a]; if (a >= WORLDLY) { h.hp *= HERO_MORE; h.dmg *= HERO_MORE; h.heart *= HERO_MORE; return h; } h.hp = (STAGES[e].hp * h.scale + 60) * HERO_MORE; h.dmg = STAGES[e].parts[0].dmg * h.scale * HERO_MORE; h.heart = STAGES[e].heart * h.scale * HERO_MORE; h.sign.name = SIGNS[e][a]; return h; }
 /** Lava throws the hero up and burns for a while. */
 constexpr float LAVA_BURN = 50, BURN_SECONDS = 2, BURN_SAFE = 5;
 inline Stats enemy(Stats s, float scale) { return {std::round(eased((s.hp + 50) * scale)) - 5, eased(s.dmg * scale)}; }
