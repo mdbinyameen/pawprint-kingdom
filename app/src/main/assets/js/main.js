@@ -618,6 +618,7 @@ function pick(i) { if (i > Math.max(unlocked, save.run)) return; const next = ke
 /** The save has just moved on to the next animal: unlock it, and bring back any level it already had. */
 function unlock() { unlocked = Math.max(unlocked, save.run); store.set('heartpaw.unlocked', String(unlocked)); store.set(slot(save.run - 1), ''); save = stored(save.run) || save; }
 function menu() {
+  audio.combat(false, Infinity);
   mode = 'menu';
   P.yaw = .55;
   $('toast').classList.remove('on');
@@ -699,6 +700,7 @@ window.gameBack = () => { const d = document.querySelector('dialog[open]'); if (
 function step(dt) {
   if (mode === 'pause') return; t += dt;
   if (mode === 'play') {
+    if (!demo) audio.combat(enemies.some(e => e.boss || e.pos.distanceToSquared(P.pos) < 169), dt);
     find(R.heroId(save)); find(R.palId(save)); tellNews(dt);
     const due = jobs.filter(j => (j.s -= dt) <= 0); jobs = jobs.filter(j => j.s > 0); for (const j of due) j.fn();
     if (mode === 'play') {

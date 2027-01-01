@@ -4,6 +4,14 @@ score.loop = true;
 score.preload = 'none';
 score.src = new URL('../meadow.mp3', import.meta.url).href;
 let track = 'meadow', level = .35, active = false;
+let fighting = false, danger = 0;
+export function combat(near, dt) {
+  danger = near ? 8 : Math.max(0, danger-dt);
+  if (fighting === (danger > 0)) return;
+  fighting = danger > 0;
+  score.src = new URL(fighting ? '../battle.mp3' : '../meadow.mp3', import.meta.url).href;
+  mix();
+}
 function mix() {
   score.volume = level;
   if (musicGain) musicGain.gain.value = track === 'world' ? .4 * level : 0;

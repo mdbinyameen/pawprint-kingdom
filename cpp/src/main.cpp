@@ -205,7 +205,11 @@ int main(int argc, char **argv) {
     if (homeTest) tapStep(); if (!testing && (saveIn -= GetFrameTime()) < 0) { saveIn = 1; keepChoices(); if (std::string now = progress(); !tryJungle && now != saved) { saved = now; std::ofstream(kept, std::ios::trunc) << now << "\n"; } }
     if (g.war.done && !testing && g.finale && g.unlocked == rules::OLD_LAST) { g.endWar(); g.unlocked = rules::OLD_LAST + 1; saveIn = 0; g.become(rules::RABBIT); trip.begin(g, view, true); } else if (g.war.done) { g.endWar(); home = paused = true; going = g.stage > 0 || g.level > 0 || g.phase > 0; view.pick = -1; view.panel = View::NO_PANEL; view.cam.position.y = 0; }
     if (g.ready && !testing && !trip.on) { if (!g.lastWorld()) trip.begin(g, view); else { moveOn(); g.finished = false; view.panel = View::NO_PANEL; view.finals = g.who == rules::OLD_LAST; if (view.finals) { if (g.unlocked == rules::OLD_LAST) view.panel = View::ASK; } else if (g.who < rules::ANIMALS - 1) { g.become(rules::Animal(g.who + 1)); view.panel = View::ASK; } home = paused = true; going = g.stage > 0 || g.level > 0 || g.phase > 0; view.pick = -1; saveIn = 0; } } touchBegin();
-    sounds.updateMusic(set.music && IsWindowFocused() && !ads.on, home);
+    if (!testing) {
+      bool combat = !home && (g.war.on || g.boss() || g.nearest(g.hero.pos, 13));
+      sounds.updateMusic(set.music && IsWindowFocused() && !ads.on, home, combat,
+                         std::min(.1f, GetFrameTime()));
+    }
     even += (std::min(GetFrameTime(), .05f) - even) * .25f; float dt = even; // Evened out, so one late picture does not make everything jump.
     if (W != GetScreenWidth() || H != GetScreenHeight()) { W = GetScreenWidth(); H = GetScreenHeight(); if (W > 0 && H > 0) { sharp = std::min(1.f, std::sqrt((PHONE ? 900000.f : 1200000.f) / (W * H))); gfx.resize(W, H, argc > 5 ? float(std::atof(argv[5])) : sharp); } }
     // Slower phones and laptops get a slightly softer picture instead of a jerky one.

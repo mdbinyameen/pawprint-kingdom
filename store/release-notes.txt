@@ -1,1 +1,1 @@
-Choose your hero from illustrated kingdom cards, switch between Moonlit Isles and Sunlit Kingdom, and adjust music and effects separately. This update also adds a loading screen and smoother attack motion.
+Choose your hero from illustrated kingdom cards, switch between Moonlit Isles and Sunlit Kingdom, and adjust music and effects separately. This update also adds a loading screen, smoother attack motion and a separate battle score.
