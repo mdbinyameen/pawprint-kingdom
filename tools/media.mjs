@@ -15,7 +15,7 @@ if (what === 'images') {
   const shots = [set(0, 0, 1, 24) + skip(5), set(0, 0, 2, 100) + nearBoss + skip(3.4), set(1, 1, 1, 50) + nearBoss + skip(3), set(3, 0, 0, 6) + skip(5), set(2, 2, 1, 100) + nearBoss + skip(3.2), cut(2, 1) + skip(9.5)];
   for (const [i, code] of shots.entries()) { await page.run(`${code}document.getElementById('toast').hidden=true;game.draw();`); writeFileSync(`out/phone-${i + 1}.png`, await page.shot()); }
   await page.size(1024, 500); await page.go('?demo=menu&quality=high');
-  await page.run("for(const e of document.querySelectorAll('#runs,.stack,.keys'))e.hidden=true;await new Promise(r=>setTimeout(r,2500))");
+  await page.run("for(const e of document.querySelectorAll('#runs,.stack,.keys,#route,#menu footer,#exitBtn'))e.hidden=true;await new Promise(r=>setTimeout(r,2500))");
   writeFileSync('out/feature-graphic.png', await page.shot());
   const errors = page.errors; page.close(); if (errors.length) console.error(errors.join('\n')); process.exit(errors.length ? 1 : 0);
 }

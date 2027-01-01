@@ -3,8 +3,10 @@ name: Phone version (C++)
 # Every push to the C++ branch builds the phone app and plays it on a pretend phone.
 # The app that passed is then put on the releases page by hand.
 on:
+  pull_request:
+    paths: ['cpp/**', '.github/workflows/phone.yml']
   push:
-    branches: [feature/cpp-game]
+    branches: [feature/cpp-game, main]
     paths: ['cpp/**', '.github/workflows/phone.yml']
 
 permissions:

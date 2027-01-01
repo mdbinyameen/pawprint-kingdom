@@ -2,14 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-rsWMw5cEYqvvAAgRydWYnAdkphqPOMgncaAFmyIc7Qs='; style-src 'self'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-rsWMw5cEYqvvAAgRydWYnAdkphqPOMgncaAFmyIc7Qs='; style-src 'self'; media-src 'self'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Pawprint Kingdom</title>
 <link rel="stylesheet" href="styles.css">
 <script type="importmap">{"imports":{"three":"./vendor/build/three.module.min.js","three/addons/":"./vendor/examples/jsm/"}}</script>
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/boot.js"></script>
 </head>
 <body>
+<section id="loading" role="status">
+  <h1>Pawprint Kingdom</h1>
+  <p id="loadMessage">Gathering the heroes…</p>
+  <progress id="loadProgress" max="4" value="1" aria-label="Loading game"></progress>
+  <button id="retry" hidden>Try again</button>
+</section>
 <canvas id="view" aria-label="Game view"></canvas>
 <div id="labels" aria-hidden="true"></div>
 
@@ -40,19 +46,22 @@
 <div id="cinema" hidden><p id="caption"></p><button id="skip">Skip</button></div>
 
 <section id="menu" class="screen">
-  <h1>Pawprint Kingdom</h1>
-  <p class="lead">Six heroes. Three worlds. One small pink friend.</p>
-  <ol id="runs"></ol>
-  <div class="stack">
-    <button id="playBtn" class="primary">Play</button>
+  <header>
+    <div><h1>Pawprint Kingdom</h1><p class="lead"></p></div>
+    <div class="stack">
+      <button id="galaxyBtn" hidden></button>
+      <button id="moonBtn" hidden></button>
+      <button id="indexBtn">Index</button>
+      <button id="setBtn">Settings</button>
+    </div>
+  </header>
+  <div id="route" aria-hidden="true"></div>
+  <ol id="runs" aria-label="Animal kingdoms"></ol>
+  <footer>
+    <div><b id="selectedHero"></b><span id="destination"></span></div>
     <button id="newBtn" hidden>Start over</button>
-    <button id="indexBtn">Index</button>
-    <button id="setBtn">Settings</button>
-    <button id="galaxyBtn" hidden></button>
-    <button id="moonBtn" hidden></button>
-  </div>
-  <p class="keys touch">Touch: the round pad moves you, the round buttons jump and attack. Drag anywhere else to look around.</p>
-  <p class="keys">Move: WASD or arrows. Jump: Space. Attack: B. Small attack: N. Auto: U. Drag to look around.</p>
+    <button id="playBtn" class="primary">Play</button>
+  </footer>
 </section>
 
 <section id="next" class="screen" hidden>
@@ -83,9 +92,13 @@
 <dialog id="settings">
   <h2>Settings</h2>
   <label>Graphics <select id="quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
-  <label>Sound <input id="volume" type="range" min="0" max="1" step="0.05"></label>
+  <label>Map <select id="theme"><option value="night">Moonlit Isles</option><option value="day">Sunlit Kingdom</option></select></label>
+  <label>Music <select id="track"><option value="meadow">Adventure score</option><option value="world">World themes</option><option value="off">Off</option></select></label>
+  <label>Music volume <input id="musicLevel" type="range" min="0" max="1" step="0.05"></label>
+  <label>Effects <input id="volume" type="range" min="0" max="1" step="0.05"></label>
   <label>Camera speed <input id="sens" type="range" min="0.4" max="2" step="0.1"></label>
   <label>Screen shake <input id="shake" type="checkbox"></label>
+  <details><summary>Controls</summary><p>Move with the joystick or WASD. Drag to look around. Jump with Space, attack with B or N, and press U for Auto.</p></details>
   <details><summary>Privacy</summary><p>This game collects no data. It has no ads, accounts, purchases or internet access. Progress is saved only on this device. Uninstalling the game erases it.</p></details>
   <details><summary>Open source</summary><p>Built with three.js, © three.js authors, MIT License. The full licence is included with the app.</p></details>
   <button id="closeSettings" class="primary">Done</button>

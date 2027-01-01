@@ -23,8 +23,17 @@ const turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 
 // ---- Storage and settings
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { if (demo) return; try { localStorage.setItem(k, v); } catch { /* storage full or off */ } } };
-const settings = { quality: 'medium', volume: .7, sens: 1, shake: !matchMedia('(prefers-reduced-motion: reduce)').matches };
-try { const s = JSON.parse(store.get('heartpaw.settings')) || {}; if (['low', 'medium', 'high'].includes(s.quality)) settings.quality = s.quality; for (const [k, a, b] of [['volume', 0, 1], ['sens', .4, 2]]) if (Number.isFinite(s[k])) settings[k] = clamp(s[k], a, b); if (typeof s.shake === 'boolean') settings.shake = s.shake; } catch { /* defaults */ }
+const settings = { quality: 'medium', theme: 'night', track: 'meadow', musicLevel: .35, volume: .7, sens: 1, shake: !matchMedia('(prefers-reduced-motion: reduce)').matches };
+try { const s = JSON.parse(store.get('heartpaw.settings')) || {}; if (['night','day'].includes(s.theme)) settings.theme = s.theme;
+  if (['meadow','world','off'].includes(s.track)) settings.track = s.track;
+  if (s.volume === 0 && s.musicLevel == null) settings.musicLevel = 0;
+  if (['low', 'medium', 'high'].includes(s.quality)) settings.quality = s.quality; for (const [k, a, b] of [['musicLevel', 0, 1], ['volume', 0, 1], ['sens', .4, 2]]) if (Number.isFinite(s[k])) settings[k] = clamp(s[k], a, b); if (typeof s.shake === 'boolean') settings.shake = s.shake; } catch { /* defaults */ }
+function applyMix() {
+  document.body.dataset.theme = settings.theme;
+  audio.setVolume(settings.volume);
+  audio.soundtrack(settings.track, settings.musicLevel);
+}
+applyMix();
 if (demo && query.get('quality')) settings.quality = query.get('quality');
 const QUALITY = { low: { shadow: 0, grass: 3500, ratio: 1, bloom: false }, medium: { shadow: 1024, grass: 9000, ratio: 1.4, bloom: true }, high: { shadow: 2048, grass: 17000, ratio: 2, bloom: true } };
 
@@ -532,7 +541,11 @@ function follow(dt) {
   cam.dist = Math.min(free, (cam.dist ?? dist) + (dist - (cam.dist ?? dist)) * Math.min(1, dt * 3)); world.peek.value = free < dist ? cam.dist - 1.6 : 2.8; const p = dir.multiplyScalar(cam.dist).add(look); p.y = Math.max(p.y, world.height(p.x, p.z) + .8, (world.liquid ?? -99) + .6); camera.position.copy(p); shakeCam(dt); camera.lookAt(look);
 }
 const shake = n => { if (settings.shake) cam.shake = Math.max(cam.shake, n); };
-function shakeCam(dt) { cam.shake = Math.max(0, cam.shake - dt * 1.6); const s = cam.shake ** 2 * 1.6; camera.position.add(V((Math.random() - .5) * s, (Math.random() - .5) * s, (Math.random() - .5) * s)); }
+function shakeCam(dt) { cam.shake = Math.max(0, cam.shake - dt * 1.6); const s = cam.shake ** 2 * 1.6; if (settings.shake && s > 0) {
+    camera.position.x += Math.sin(t*57)*s*.29;
+    camera.position.y += Math.sin(t*71)*s*.32;
+    camera.position.z += Math.sin(t*43)*s*.18;
+  } }
 
 // ---- Cutscenes
 let props = [];
@@ -601,18 +614,54 @@ function travel(to) {
 }
 $('galaxyBtn').onclick = () => travel(elsewhere()[0]); $('moonBtn').onclick = () => travel(elsewhere()[1]);
 $('closeIndex').onclick = () => $('index').close();
-function pick(i) { if (i > Math.max(unlocked, save.run)) return; const next = kept(i); if (i !== save.run) store.set(slot(save.run), JSON.stringify(save)); save = next; persist(); play(); }
+function pick(i) { if (i > Math.max(unlocked, save.run)) return; const next = kept(i); if (i !== save.run) store.set(slot(save.run), JSON.stringify(save)); save = next; persist(); begin(); menu(); }
 /** The save has just moved on to the next animal: unlock it, and bring back any level it already had. */
 function unlock() { unlocked = Math.max(unlocked, save.run); store.set('heartpaw.unlocked', String(unlocked)); store.set(slot(save.run - 1), ''); save = stored(save.run) || save; }
-function pickButton(r, i) {
-  const li = document.createElement('li'), b = document.createElement('button'), s = kept(i), shut = i > Math.max(unlocked, save.run); b.className = shut ? 'locked' : i === save.run ? 'primary' : ''; b.disabled = shut;
-  b.textContent = shut ? `${r.name}: beat the ${called(R.RUNS[i - 1])} first` : s.world + s.phase + s.level > 0 ? `${R.titleOf(s)}, level ${s.level}` : `Play the ${called(r)}`;
-  if (shut) { const k = document.createElement('i'); k.className = 'lock'; k.setAttribute('aria-hidden', 'true'); b.prepend(k); } else b.onclick = () => pick(i);
-  li.append(b); return li;
-}
 function menu() {
-  mode = 'menu'; P.yaw = .55; $('toast').classList.remove('on'); $('menu').hidden = false; $('hud').hidden = $('pause').hidden = $('next').hidden = true; const started = save.run + save.world + save.phase > 0 || save.level > 0; $('playBtn').textContent = save.finished ? 'See the moon light up again' : started ? 'Resume' : 'Play'; $('newBtn').hidden = !started; document.querySelector('.lead').textContent = save.finished ? 'You saved the wilds!' : started ? 'Welcome back. Resume, or start over?' : 'Six heroes. Three worlds. One small pink friend.';
-  $('runs').replaceChildren(...R.RUNS.map(pickButton).filter((b, i) => galaxyAt(i) === R.galaxyOf(save)));
+  audio.combat(false, Infinity);
+  mode = 'menu';
+  P.yaw = .55;
+  $('toast').classList.remove('on');
+  $('menu').hidden = false;
+  $('hud').hidden = $('pause').hidden = $('next').hidden = true;
+  const started = save.run + save.world + save.phase + save.level > 0;
+  $('playBtn').textContent = save.finished ? 'Replay ending' : started ? 'Resume' : 'Play';
+  $('newBtn').hidden = !started;
+  $('selectedHero').textContent = R.titleOf(save);
+  $('destination').textContent = R.worldOf(save).name + ' · Level ' + save.level;
+  const region = R.galaxyOf(save);
+  const ids = R.RUNS.map((_,i) => i).filter(i => galaxyAt(i) === region);
+  const top = Math.max(unlocked, save.run);
+  document.querySelector('#menu .lead').textContent = save.finished ? 'You saved the wilds!' :
+    ids.includes(top + 1) ? 'Finish with ' + R.RUNS[top].name + ' to unlock ' + R.RUNS[top+1].name : 'Choose an animal kingdom';
+  $('runs').replaceChildren();
+  $('route').replaceChildren();
+  ids.forEach((i, n) => {
+    const li = document.createElement('li'), card = document.createElement('button');
+    const label = document.createElement('b'), status = document.createElement('small');
+    const art = document.createElement('i'), pin = document.createElement('button');
+    const locked = i > top, selected = i === save.run;
+    label.textContent = R.RUNS[i].name;
+    status.textContent = locked ? 'Beat ' + R.RUNS[i-1].name : 'Level ' + (selected ? save : kept(i)).level;
+    art.style.backgroundPosition = (i%6*20) + '% ' + Math.floor(i/6)*50 + '%';
+    pin.textContent = card.dataset.number = String(n+1).padStart(2,'0');
+    pin.tabIndex = -1;
+    pin.onmousedown = e => e.preventDefault();
+    pin.title = label.textContent;
+    card.append(art,label,status);
+    for (const button of [card,pin]) {
+      button.disabled = locked;
+      button.setAttribute('aria-pressed', String(selected));
+      button.onclick = () => {
+        if (selected) return;
+        pick(i);
+        $('runs').children[n].firstChild.focus({preventScroll:true});
+      };
+    }
+    li.append(card);
+    $('runs').append(li);
+    $('route').append(pin);
+  });
   elsewhere().forEach((g, i) => { const b = $(i ? 'moonBtn' : 'galaxyBtn'); b.hidden = !openTo(g); b.textContent = TRIP[g]; });
 }
 function play() {
@@ -637,10 +686,13 @@ function exitGame() {
 }
 $('exitBtn').onclick = exitGame; $('openBtn').onclick = () => { $('closed').hidden = true; audio.resume(); };
 $('pauseBtn').onclick = () => pause(true); $('resumeBtn').onclick = () => pause(false); $('quitBtn').onclick = () => { audio.resume(); begin(); menu(); };
-for (const b of ['setBtn', 'setBtn2']) $(b).onclick = () => { $('quality').value = settings.quality; $('volume').value = settings.volume; $('sens').value = settings.sens; $('shake').checked = settings.shake; $('settings').showModal(); };
-$('settings').addEventListener('change', () => { const q = $('quality').value, changed = q !== settings.quality; Object.assign(settings, { quality: q, volume: +$('volume').value, sens: +$('sens').value, shake: $('shake').checked }); store.set('heartpaw.settings', JSON.stringify(settings)); audio.setVolume(settings.volume); if (changed) { ratioCut = 1; plain = false; const at = P.pos.clone(), hp = P.hp; world.dispose(); world = null; begin([at.x, at.z]); P.hp = hp; resize(); } });
+for (const b of ['setBtn', 'setBtn2']) $(b).onclick = () => {
+  if (mode === 'menu') audio.start();
+  for (const key of ['track','musicLevel','theme']) $(key).value = settings[key];
+  $('quality').value = settings.quality; $('volume').value = settings.volume; $('sens').value = settings.sens; $('shake').checked = settings.shake; $('settings').showModal(); };
+$('settings').addEventListener('change', () => { const q = $('quality').value, changed = q !== settings.quality; Object.assign(settings, { theme: $('theme').value, track: $('track').value, musicLevel: +$('musicLevel').value, quality: q, volume: +$('volume').value, sens: +$('sens').value, shake: $('shake').checked }); store.set('heartpaw.settings', JSON.stringify(settings)); applyMix(); if (changed) { ratioCut = 1; plain = false; const at = P.pos.clone(), hp = P.hp; world.dispose(); world = null; begin([at.x, at.z]); P.hp = hp; resize(); } });
 $('closeSettings').onclick = () => $('settings').close();
-document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(true); audio.suspend(); } else if (mode !== 'pause') audio.resume(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(true); audio.suspend(); } else if (mode !== 'pause' && $('closed').hidden) audio.resume(); });
 /** Called by the Android back button. Returns true when the game used it. */
 window.gameBack = () => { const d = document.querySelector('dialog[open]'); if (d) { d.close(); return true; } if (cut) { endCut(); return true; } if (mode === 'play') { pause(true); return true; } if (mode === 'pause') { pause(false); return true; } return false; };
 
@@ -648,6 +700,7 @@ window.gameBack = () => { const d = document.querySelector('dialog[open]'); if (
 function step(dt) {
   if (mode === 'pause') return; t += dt;
   if (mode === 'play') {
+    if (!demo) audio.combat(enemies.some(e => e.boss || e.pos.distanceToSquared(P.pos) < 169), dt);
     find(R.heroId(save)); find(R.palId(save)); tellNews(dt);
     const due = jobs.filter(j => (j.s -= dt) <= 0); jobs = jobs.filter(j => j.s > 0); for (const j of due) j.fn();
     if (mode === 'play') {
@@ -668,7 +721,7 @@ function step(dt) {
 const draw = () => (QUALITY[settings.quality].bloom && !plain ? composer.render() : renderer.render(scene, camera));
 let last = 0, slow = 0, frames = 0, since = 0;
 function frame(now) {
-  const raw = (now - last) / 1000; last = now; requestAnimationFrame(frame); if ($('index').open) return; step(Math.min(.05, raw)); draw(); // The index covers the game.
+  const raw = (now - last) / 1000; last = now; requestAnimationFrame(frame); if ($('index').open || (!$('menu').hidden && !demo)) return; step(Math.min(.05, raw)); draw(); // The index covers the game.
   // Lower the drawing resolution on phones that cannot keep up.
   if (raw < .5) { frames++; since += raw; if (since > 2) { slow = frames / since < 34 ? slow + 1 : 0; frames = since = 0; if (slow >= 2 && !demo) { slow = 0; if (ratioCut > .7) { ratioCut *= .82; resize(); } else plain = true; } } }
 }
@@ -679,5 +732,5 @@ resize(); $('volume').value = settings.volume;
 if (demo) { save = { ...R.newSave(), run: +query.get('run') || 0, world: +query.get('world') || 0, phase: +query.get('phase') || 0, level: +query.get('level') || 1 }; save = R.parseSave(JSON.stringify(save)) || R.newSave(); }
 begin(); menu();
 if (demo) { window.game = { get nest() { return nest; }, get pal() { return pal; }, get me() { return me; }, foundEgg, found, auto, toggleAuto, step, draw, R, P, renderer, get save() { return save; }, get mode() { return mode; }, get enemies() { return enemies; }, get shots() { return shots; }, get berries() { return berries; }, get cut() { return cut; }, get world() { return world; }, set(o) { Object.assign(save, o); cut = null; $('cinema').hidden = $('menu').hidden = $('next').hidden = true; $('hud').hidden = false; $('fade').style.opacity = 0; begin(); mode = 'play'; }, cam, attack, small, jump, playCut, hurt, defeat, camera, scene }; if (demo !== 'menu') play(); }
-document.body.dataset.ready = '1';
+
 if (demo !== 'manual') requestAnimationFrame(n => { last = n; frame(n); });
