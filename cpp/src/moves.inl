@@ -73,4 +73,6 @@ void HeroBody::giraffeMove(float t, Move m, float k) {
     float grow = smooth(.05f, .32f, k), fall = smooth(.42f, .55f, k), tall = 1 + 1.55f * grow * (1 - smooth(.7f, .95f, k)); r[neck[0]].size.y = tall; r[atlas].size.y = 1 / tall; ease(B.rot, {-.14f * grow * (1 - fall) + .38f * fall, 0, 0}); ease(S.rot, {-.1f * grow * (1 - fall) + .25f * fall, 0, 0}); necks({-.3f * grow * (1 - fall) + .92f * fall, 0, 0}, {.02f * fall, 0, 0}); ease(H.rot, {.1f * grow * (1 - fall) - .2f * fall, 0, 0}); float up = -.3f - 1.2f * grow * (1 - fall) + .9f * fall; ease(A.rot, {up, 0, -.6f}); ease(C.rot, {up, 0, .6f}); ease(EA.rot, {-.7f, 0, 0}); ease(EC.rot, {-.7f, 0, 0}); for (int i : {0, 1}) hold(i, .8f, 0, 0); ease(L.rot, {-.75f * fall - .1f, 0, -.12f}); ease(R.rot, {.7f * fall, 0, .12f}); ease(KL.rot, {.75f * fall + .15f, 0, 0}); ease(KR.rot, {.35f * fall + .1f, 0, 0}); plant();
   }
 }
+#include "growers.inl"
+#include "stars.inl"
 #undef JOINTS

@@ -6,7 +6,7 @@
 
 enum Area { MOSSWAY, PINES, LAKE, RUINS, HEIGHTS, AREAS };
 /** WAR is the land of the final battle: one wide field. Grass for everyone. The cat and dog go on to Coral Deep and Ember Hollow, the elephant and giraffe to Pearl Reef and Crimson Crater. */
-enum Theme { MEADOWS, CORAL_DEEP, EMBER, PEARL, CRIMSON, WAR, CANOPY, CLOVER, THEMES }; // CANOPY: the gorilla's Jungle Planet. CLOVER: the rabbit's Clover Moon.
+enum Theme { MEADOWS, CORAL_DEEP, EMBER, PEARL, CRIMSON, WAR, CANOPY, CLOVER, VALLEY, SKYLAND, FROZEN, ICY, DESERT, EQUATOR, PRIMAL, RAINBOW, THEMES }; // CANOPY: the gorilla's Jungle Planet. CLOVER: the rabbit's Clover Moon. VALLEY: the T-Rex's Dino Valley. SKYLAND: the dragon's Dragon Sky.
 /** A place with guards. Beating them opens its paw stone. BEETLE stands for the hero's own small enemy, and in the water and fire everyone is that. */
 struct Camp { const char *name; V3 pos; Kind guards[3]; };
 

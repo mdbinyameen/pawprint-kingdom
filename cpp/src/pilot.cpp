@@ -1,4 +1,4 @@
-// How Auto plays for you. It looks a second ahead, walks where nothing will hit it, and strikes a boss while the boss is resting.
+// How the test player plays, only for checking the game: no player can switch it on. It looks a second ahead, walks where nothing will hit it, and strikes a boss while the boss is resting.
 #include "game.h"
 using namespace rules;
 

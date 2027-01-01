@@ -1,4 +1,4 @@
-// The final battle: all twelve heroes against every enemy and every boss, on one giant battlefield.
+// The final battle: all heroes against every enemy and every boss, on one giant battlefield.
 // The other heroes use the very same moves as the player. trade() puts one of them in the player's place for a moment, so every rule works for everyone.
 #include "game.h"
 using namespace rules;
@@ -9,27 +9,32 @@ constexpr Stats SMALL_ONE{240, 170}, BIG_ONE{3000, 380}, LAST_ONE{11000, 460};
 float yawTo(V3 a, V3 b) { return std::atan2(b.x - a.x, b.z - a.z); }
 }
 
+int Game::ownerOf(Kind k) {
+  if (k >= TREEFROG && k <= COBRA) return GORILLA; if (k >= CATERPILLAR && k <= HEDGEHOG) return RABBIT; if (k == GRIFFIN || k == HYDRA || k == SHADOW || (k >= WISP && k <= CRYSTALBUG)) return DRAGONET; if (k >= COMPY && k <= RIVAL) return TREX;
+  if (k == SNOWBALL || k == ICESEAL || (k >= LEMMING && k <= ICEMOTH)) return PENGUIN; if (k == GECKO || k == KANGAROO || (k >= MEERKAT && k <= SANDWORM)) return FOX; if ((k >= TRILOBITE && k <= WOOLRHINO) || (k >= DODO && k <= MAMMOTH)) return TRICERA; return k >= SNOWBALL ? UNICORN : CAT;
+}
 /** Who comes in every wave: the small ones of a world, then all its bosses. The four strongest come last, together. */
-constexpr int RABBIT_ID = WORLDLY * ELEMENTS, FIGHTERS = RABBIT_ID + 2; // Four heroes in three worlds, then the rabbit and the gorilla.
-static std::vector<Kind> lineOf(int wave) {
-  static const std::vector<Kind> small[ELEMENTS] = {{BEETLE, MAGPIE, GOAT, LADYBUG, BEE, GRASSHOPPER, CATERPILLAR, TREEFROG, PARROT, ANTEATER}, {CORAL, CRAB, JELLY, STARFISH}, {LAVABALL, SALAMANDER, SCORPION, FIREANT}};
+constexpr int RABBIT_ID = WORLDLY * ELEMENTS, FIGHTERS = RABBIT_ID + ANIMALS - WORLDLY; // Four heroes in three worlds, then one each of the later heroes.
+static std::vector<Kind> lineOf(int wave, int upTo) {
+  std::vector<Kind> small[ELEMENTS] = {{BEETLE, MAGPIE, GOAT, LADYBUG, BEE, GRASSHOPPER, CATERPILLAR, TREEFROG, PARROT, ANTEATER, COMPY, RAPTOR, PTERO, WISP, GARGOYLE, CRYSTALBUG, TRILOBITE, DIMETRODON, WOOLRHINO, CLOUDLAMB, BUTTERFLY}, {CORAL, CRAB, JELLY, STARFISH, SNOWBALL, ICESEAL}, {LAVABALL, SALAMANDER, SCORPION, FIREANT, GECKO, KANGAROO}}; // The ice comes with the water, the desert with the fire.
   std::vector<Kind> all; if (wave == War::WAVES - 1) return {DRAGON, LION, PHOENIX, DINO}; const int e = wave / 2;
-  if (wave % 2 == 0) for (int i = 0; i < 40 + e * 6; i++) all.push_back(small[e][size_t(i) % small[e].size()]);
-  else if (e == GRASS) { all = {SNAKE, BOAR}; for (int k = WOLF; k <= TORTOISE; k++) all.push_back(Kind(k)); for (Kind k : {MOLE, WEASEL, HEDGEHOG, JAGUAR, HARPY, COBRA}) all.push_back(k); } else if (e == WATER) for (int k = CLOWNFISH; k <= JELLYQUEEN; k++) all.push_back(Kind(k)); else for (int k = BIGLAVA; k <= LAVASNAIL; k++) all.push_back(Kind(k)); return all;
+  std::erase_if(small[e], [&](Kind k) { return Game::ownerOf(k) > upTo; });
+  if (wave % 2 == 0) for (int i = 0; i < 46 + e * 3; i++) all.push_back(small[e][size_t(i) % small[e].size()]);
+  else if (e == GRASS) { all = {SNAKE, BOAR}; for (int k = WOLF; k <= TORTOISE; k++) all.push_back(Kind(k)); for (Kind k : {MOLE, WEASEL, HEDGEHOG, JAGUAR, HARPY, COBRA, TRIKE, TRIKEMOM, GRIFFIN, HYDRA, RIVAL, SHADOW}) all.push_back(k); for (int k = DODO; k <= STORMUNICORN; k++) all.push_back(Kind(k)); } else { for (int k = e == WATER ? CLOWNFISH : BIGLAVA; k <= (e == WATER ? JELLYQUEEN : LAVASNAIL); k++) all.push_back(Kind(k)); for (int k = e == WATER ? LEMMING : MEERKAT; k <= (e == WATER ? ICEMOTH : SANDWORM); k++) all.push_back(Kind(k)); } std::erase_if(all, [&](Kind k) { return Game::ownerOf(k) > upTo; }); return all;
 }
 const char *War::name() const { static const char *N[WAVES] = {"The meadow army", "The bosses of the grass", "The army from the deep", "The bosses of the water", "The burning army", "The bosses of the fire", "The last four"}; return N[wave]; }
 
 void Game::trade(Fighter &f) { std::swap(hero, f.hero); std::swap(who, f.who); std::swap(stage, f.stage); std::swap(mine, f.mine); std::swap(LEAF, f.leaf); }
 void Game::beginWar() {
-  war = {}; war.on = true; war.who = who; stage = who >= WORLDLY ? GRASS : FIRE; settle(true); army.clear();
-  for (int id = 0; id < FIGHTERS; id++) { const Animal a = id >= RABBIT_ID ? Animal(RABBIT + id - RABBIT_ID) : Animal(id % WORLDLY); const int e = id >= RABBIT_ID ? 0 : id / WORLDLY; HeroInfo m = heroOf(a, e); m.hp = HERO_HP; m.dmg = HERO_DMG; m.heart = HERO_HEART; if (a == who && e == stage) { mine = m; hero.id = id; hero.hp = m.hp; continue; } Fighter f; f.who = a; f.stage = e; f.mine = m; f.leaf = e == WATER ? Tint(0x66e0ee) : e == FIRE ? Tint(0xff9a2e) : Tint(0x8ed84f); f.hero.id = id; f.hero.hp = m.hp; army.push_back(f); }
+  keepEggs(); war = {}; war.on = true; war.who = who; war.upTo = std::max({unlocked, int(who), OLD_LAST}); stage = who >= WORLDLY ? GRASS : FIRE; settle(true); army.clear();
+  for (int id = 0; id < FIGHTERS; id++) { const Animal a = id >= RABBIT_ID ? Animal(RABBIT + id - RABBIT_ID) : Animal(id % WORLDLY); if (a > war.upTo) continue; const int e = id >= RABBIT_ID ? 0 : id / WORLDLY; HeroInfo m = heroOf(a, e); m.hp = HERO_HP; m.dmg = HERO_DMG; m.heart = HERO_HEART; if (grows(a)) for (float *far : {&m.first.reach, &m.second.reach, &m.sign.reach}) *far *= (a == DRAGONET || a == UNICORN) && far == &m.sign.reach ? 1.f : .55f + .45f * sizeOf(a, 2); if (a == who && e == stage) { mine = m; hero.id = id; hero.hp = m.hp; continue; } Fighter f; f.who = a; f.stage = e; f.mine = m; f.leaf = leafOf(a, e); f.hero.id = id; f.hero.hp = m.hp; army.push_back(f); }
   lineUp(); nextWave(0);
 }
 /** Everyone stands in a long line, the player in front. */
 void Game::lineUp() { hero.pos = onGround({0, 0, 32}); hero.yaw = PI; pal.pos = onGround({3, 0, 34}); int n = 0; for (auto &f : army) { const int side = n % 2 ? 1 : -1, far = n / 2 + 1; f.hero.pos = onGround({side * far * 4.2f, 0, 34 + far * .9f}); f.hero.yaw = PI; n++; } }
-void Game::nextWave(int n) { war.wave = n; war.line = lineOf(n); war.wait = n ? 2.5f : 3.5f; war.cleared = false; banner = std::string(TextFormat("Wave %i: ", n + 1)) + war.name(); bannerT = 4; say(S_ROAR); }
+void Game::nextWave(int n) { war.wave = n; war.line = lineOf(n, war.upTo); war.wait = n ? 2.5f : 3.5f; war.cleared = false; banner = std::string(TextFormat("Wave %i: ", n + 1)) + war.name(); bannerT = 4; say(S_ROAR); }
 /** Back to where the player was before the battle. Nothing of that is changed by it. */
-void Game::endWar() { if (!war.on) return; war.on = false; army.clear(); who = war.who; stage = stages[who]; const int had = egg, kind = coming, count = games; const bool luck_ = lucky; settle(true); level = levels[who]; phase = std::min(phases[who], now().count - 1); if (who == GORILLA) { egg = had; coming = kind; lucky = luck_; games = count; } tune(); hero.hp = me().hp; }
+void Game::endWar() { if (!war.on) return; war.on = false; army.clear(); who = war.who; stage = stages[who]; const int had = egg, kind = coming, count = games; const bool luck_ = lucky; settle(true); level = levels[who]; phase = std::min(phases[who], now().count - 1); if (family(who)) { egg = had; coming = kind; if (who == GORILLA) { lucky = luck_; games = count; } } tune(); hero.hp = me().hp; }
 /** The player takes the place of another hero that still stands. */
 bool Game::nextFighter() {
   Fighter *best = nullptr; int least = 99; for (auto &f : army) { const int step = (f.hero.id - hero.id + FIGHTERS) % FIGHTERS; if (f.hero.down <= 0 && step < least) { least = step; best = &f; } } if (!best) return false;
@@ -38,7 +43,8 @@ bool Game::nextFighter() {
 Fighter *Game::fighter(int id) { for (auto &f : army) if (f.hero.id == id) return &f; return nullptr; }
 /** Lets another hero do something in the player's place. Its shaking, slow motion and numbers stay out of the picture. */
 template <class F> void Game::as(Fighter &f, F what) {
-  const float shaken = trauma, held = stop, heldWait = stopWait; const size_t said = notes.size(), swung = slashes.size(), loud = sounds.size(); const int picked = lock; const bool look = aim; const float away = flat(hero.pos, f.hero.pos); lock = 0; aim = false; trade(f); what(); for (size_t i = swung; i < slashes.size(); i++) slashes[i].by = hero.id; trade(f); lock = picked; aim = look;
+  const float shaken = trauma, held = stop, heldWait = stopWait; const size_t said = notes.size(), swung = slashes.size(), loud = sounds.size(), sparks = bits.size(); const int picked = lock; const bool look = aim; const float away = flat(hero.pos, f.hero.pos); lock = 0; aim = false; trade(f); helper = true; what(); helper = false; for (size_t i = swung; i < slashes.size(); i++) slashes[i].by = hero.id, slashes[i].tint = slashes[i].tint * .6f; trade(f); lock = picked; aim = look;
+  if (bits.size() > sparks) { const size_t keep = away > 12 ? 4 : 2; size_t to = sparks; for (size_t i = sparks; i < bits.size(); i++) if ((i - sparks) % keep == 0) { bits[to] = bits[i]; if (bits[to].bright) bits[to].tint = bits[to].tint * .55f; to++; } bits.resize(to); } // So many heroes at once would fill the picture with white light.
   trauma = std::min(1.f, shaken + std::max(0.f, trauma - shaken) * (away < 12 ? .25f : .05f)); stop = held; stopWait = heldWait; if (notes.size() > said) notes.erase(notes.begin() + long(said), notes.end()); if (away > 22 && sounds.size() > loud) sounds.resize(loud);
 }
 void Game::splash(V3 p, float r, float dmg) { for (auto &f : army) if (f.hero.down <= 0 && flat(p, f.hero.pos) < r && f.hero.pos.y < p.y + 1.9f) as(f, [&] { hurt(dmg, p, 6); }); }
@@ -47,7 +53,7 @@ void Game::updateWar(float dt, const Input &in) {
   time += dt; bannerT -= dt; learnT = 0; hint = 99; trauma = std::max(0.f, trauma - dt * 1.5f); stopWait -= dt; if (stop > 0) { stop -= dt; dt *= .2f; }
   auto stay = [&](V3 &p, float far) { const float d = std::hypot(p.x, p.z); if (d > far) { p.x *= far / d; p.z *= far / d; } };
   auto rise = [&](Hero &h, float part) { h.down = 0; h.hp = std::max(h.hp, HERO_HP * part); h.move = NONE; h.safe = 1.5f; burst(h.pos + V3{0, 1, 0}, Tint(2.2f, 1.7f, .5f), 24, 8, 2, .14f, true); };
-  if (hero.down > 0) { const std::string old = title(); if (nextFighter()) banner = "The " + old + " falls! You are the " + title(); else { falls++; say(S_LOSE); enemies.clear(); shots.clear(); spots.clear(); rings.clear(); hero.down = 0; for (auto &f : army) rise(f.hero, 1); rise(hero, 1); lineUp(); nextWave(war.wave); banner = "All heroes fell. Try this wave again!"; } }
+  if (hero.down > 0) { const std::string old = title(); if (nextFighter()) banner = "The " + old + " falls! You are the " + title(); else { falls++; stuck++; roundOver(); say(S_LOSE); enemies.clear(); shots.clear(); spots.clear(); rings.clear(); hero.down = 0; for (auto &f : army) rise(f.hero, 1); rise(hero, 1); lineUp(); nextWave(war.wave); banner = "All heroes fell. Try this wave again!"; } }
   const size_t swung = slashes.size(); moveHero(dt, in); fight(dt); for (size_t i = swung; i < slashes.size(); i++) slashes[i].by = hero.id; stay(hero.pos, FIELD);
   const V3 lead = hero.pos; // The others stay around the player, so the battle is always where the player is.
   for (auto &f : army) {
@@ -72,5 +78,5 @@ void Game::updateWar(float dt, const Input &in) {
   if (war.cleared) { if (war.wait <= 0) nextWave(war.wave + 1); return; }
   while (war.wait <= 0 && !war.line.empty() && living < most) { // Out of the gate of their own world.
     const Kind k = war.line.front(); war.line.erase(war.line.begin()); const int gate = war.wave == War::WAVES - 1 ? living % 3 : war.wave / 2; const V3 from = war.gate(gate); Enemy &e = spawn(k, from + V3{rnd(-7, 7), 0, rnd(2, 8)}); const Stats s = war.wave == War::WAVES - 1 ? LAST_ONE : e.boss() ? BIG_ONE : SMALL_ONE; e.hp = e.maxHp = s.hp * FOE_LESS; e.dmg = s.dmg * FOE_LESS; e.alpha = !e.boss() && living % 6 == 5; e.reload = rnd(.5f, 2); e.foe = -1; living++; burst(e.pos + V3{0, 1.5f, 0}, gate == 0 ? Tint(.6f, 2, .5f) : gate == 1 ? Tint(.4f, 1.3f, 2.4f) : Tint(2.6f, .8f, .2f), e.boss() ? 50 : 14, e.boss() ? 11 : 6, 2, .18f, true); if (e.boss()) { say(S_ROAR); say(S_BOOM); shake(.6f); banner = KIND[k].name; bannerT = 2; e.sqV = 9; e.knock = {0, 0, 34}; for (int i = 0; i < 3; i++) rings.push_back({onGround(e.pos, .1f), .4f - i * 1.4f, 20, 13, 0, KIND[k].tint}); for (int i = 0; i < 16; i++) { const float a = i * TAU / 16; spikes.push_back({onGround(e.pos + ahead(a, 3.4f)), ahead(a, .5f), i % 4 * -.05f, 1.1f, 2.4f, .5f, KIND[k].tint, 0}); } burst(e.pos, Tint(0xb89a6a), 30, 12, 0, 1.3f); war.wait = war.wave == War::WAVES - 1 ? .5f : 1.6f; } else war.wait = .16f; }
-  if (war.line.empty() && enemies.empty()) { shots.clear(); if (war.wave == War::WAVES - 1) { war.over = true; banner = "You saved the whole kingdom!"; bannerT = 11; say(S_WIN); for (auto &f : army) rise(f.hero, 1); rise(hero, 1); } else { war.cleared = true; war.wait = 5; banner = std::string(war.name()) + ": beaten!"; bannerT = 4; say(S_WIN); for (auto &f : army) { if (f.hero.down > 0) rise(f.hero, .6f); f.hero.hp = std::min(HERO_HP, f.hero.hp + HERO_HP * .5f); } hero.hp = std::min(HERO_HP, hero.hp + HERO_HP * .5f); } }
+  if (war.line.empty() && enemies.empty()) { shots.clear(); if (war.wave == War::WAVES - 1) { war.over = true; banner = "You saved the whole kingdom!"; bannerT = 11; say(S_WIN); for (auto &f : army) rise(f.hero, 1); rise(hero, 1); } else { war.cleared = true; stuck = 0; roundOver(); war.wait = 5; banner = std::string(war.name()) + ": beaten!"; bannerT = 4; say(S_WIN); for (auto &f : army) { if (f.hero.down > 0) rise(f.hero, .6f); f.hero.hp = std::min(HERO_HP, f.hero.hp + HERO_HP * .5f); } hero.hp = std::min(HERO_HP, hero.hp + HERO_HP * .5f); } }
 }

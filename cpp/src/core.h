@@ -38,4 +38,5 @@ inline Xf facing(V3 to, V3 p) { V3 z = Vector3Normalize(to), x = Vector3Normaliz
 
 /** A colour as light, so shading and glow add up correctly. */
 struct Tint { float r = 1, g = 1, b = 1; Tint() = default; Tint(float R, float G, float B) : r(R), g(G), b(B) {} Tint(uint32_t hex) : r(lin(hex >> 16)), g(lin(hex >> 8)), b(lin(hex)) {} static float lin(uint32_t c) { return std::pow((c & 255) / 255.f, 2.2f); } };
+inline Tint operator*(Tint a, float k) { return {a.r * k, a.g * k, a.b * k}; }
 inline Tint blend(Tint a, Tint b, float k) { return {mixf(a.r, b.r, k), mixf(a.g, b.g, k), mixf(a.b, b.b, k)}; }
