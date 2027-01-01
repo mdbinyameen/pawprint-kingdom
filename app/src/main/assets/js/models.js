@@ -133,6 +133,16 @@ export function animateHero(m, t, speed, air, attack = 0, swim = false) {
   m.wings?.forEach(([w, s]) => { w.rotation.z = s * (.3 + Math.sin(t * (air ? 15 : 3)) * (air ? .65 : .12) + attack * .5); w.rotation.y = s * (air ? 0 : .35); });
   m.flames.forEach((f, i) => { f.scale.y = 1 + Math.sin(t * 13 + i * 2) * .25; });
   m.body.rotation.y = m.spins && attack ? (1 - attack) * 18.85 : 0; m.hinge?.rotation.set(0, 0, 0);
+  if (attack > 0 && !m.spins && !m.swims && !m.beam && !m.horns) {
+    // The attack lands immediately. Turn through it, then settle into the running pose.
+    const follow = Math.sin((1-attack)*Math.PI) * attack;
+    m.body.rotation.y += .48 * follow;
+    m.body.rotation.x += .42 * follow;
+    m.body.position.y -= .12 * follow;
+    m.head.rotation.y = -.28 * follow;
+    m.armL.rotation.z -= follow * .55;
+    m.armR.rotation.x -= follow * .65;
+  } else m.head.rotation.y = 0;
 }
 
 /** Small attacks, drawn on top of animateHero. k runs from 0 to 1. Each one looks like its name. */

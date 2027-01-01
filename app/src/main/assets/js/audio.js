@@ -1,20 +1,42 @@
-// All sound is synthesised, so there are no audio files to license.
+// Stream the offline score or play the original synthesized world themes.
+const score = new Audio();
+score.loop = true;
+score.preload = 'none';
+score.src = new URL('../meadow.mp3', import.meta.url).href;
+let track = 'meadow', level = .35, active = false;
+let fighting = false, danger = 0;
+export function combat(near, dt) {
+  danger = near ? 8 : Math.max(0, danger-dt);
+  if (fighting === (danger > 0)) return;
+  fighting = danger > 0;
+  score.src = new URL(fighting ? '../battle.mp3' : '../meadow.mp3', import.meta.url).href;
+  mix();
+}
+function mix() {
+  score.volume = level;
+  if (musicGain) musicGain.gain.value = track === 'world' ? .4 * level : 0;
+  if (active && track === 'meadow' && level > 0 && !document.hidden) {
+    if (score.paused) score.play().catch(() => {});
+  } else score.pause();
+}
+export function soundtrack(name, gain) { track = name; level = gain; mix(); }
 let ctx, master, musicGain, noiseBuf, timer, step = 0, scaleName = 'grass', volume = .7;
 const SCALES = { grass: [261.6, 293.7, 329.6, 392, 440, 523.3], water: [220, 261.6, 293.7, 329.6, 440, 493.9], fire: [146.8, 164.8, 174.6, 220, 233.1, 293.7], jungle: [196, 220, 261.6, 293.7, 329.6, 392], sky: [293.7, 349.2, 392, 440, 523.3, 587.3], clover: [329.6, 370, 415.3, 493.9, 554.4, 659.3], frozen: [349.2, 392, 440, 523.3, 587.3, 698.5], icy: [277.2, 329.6, 370, 415.3, 493.9, 554.4], desert: [220, 233.1, 277.2, 293.7, 329.6, 440], equator: [196, 246.9, 293.7, 329.6, 392, 440], primal: [174.6, 207.7, 233.1, 261.6, 311.1, 349.2], rainbow: [293.7, 370, 440, 493.9, 587.3, 740], canopy: [220, 261.6, 293.7, 349.2, 392, 440],
   crater: [220, 246.9, 329.6, 370, 440, 493.9], crystal: [329.6, 415.3, 493.9, 554.4, 659.3, 830.6], cheese: [261.6, 329.6, 349.2, 392, 493.9, 523.3], peaks: [246.9, 293.7, 370, 440, 493.9, 587.3], stardust: [207.7, 261.6, 311.1, 370, 415.3, 523.3], ring: [293.7, 329.6, 370, 440, 493.9, 587.3], bubble: [261.6, 311.1, 349.2, 392, 466.2, 523.3], mirror: [349.2, 440, 493.9, 523.3, 659.3, 698.5], darkside: [146.8, 174.6, 207.7, 220, 261.6, 293.7], meteor: [164.8, 196, 207.7, 246.9, 293.7, 329.6], starsea: [277.2, 349.2, 415.3, 466.2, 554.4, 698.5] };
 
 export function start() {
+  active = true; mix();
   if (ctx) { ctx.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
   ctx = new AC(); const comp = ctx.createDynamicsCompressor(); master = ctx.createGain(); master.gain.value = volume; master.connect(comp).connect(ctx.destination);
-  musicGain = ctx.createGain(); musicGain.gain.value = .22; musicGain.connect(master);
+  musicGain = ctx.createGain(); musicGain.connect(comp); mix();
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   timer = setInterval(music, 280);
 }
 export const setVolume = v => { volume = v; if (master) master.gain.value = v; };
 export const setWorld = id => { scaleName = id; };
-export const suspend = () => ctx?.suspend();
-export const resume = () => ctx?.resume();
+export const suspend = () => { active = false; mix(); ctx?.suspend(); };
+export const resume = () => { active = true; mix(); ctx?.resume(); };
 
 function tone(f, to, len, type, gain, out = master, delay = 0) {
   const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + len);
@@ -25,7 +47,7 @@ function hiss(len, from, to, gain, q = 1) {
   g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(.0001, t + len); s.connect(f).connect(g).connect(master); s.start(t); s.stop(t + len);
 }
 function music() {
-  if (!ctx || ctx.state !== 'running') return; const s = SCALES[scaleName], i = step++;
+  if (track !== 'world' || !level || !ctx || ctx.state !== 'running') return; const s = SCALES[scaleName], i = step++;
   if (i % 16 === 0) { tone(s[0] / 2, s[0] / 2, 4.2, 'triangle', .5, musicGain); tone(s[(i / 16) % 2 ? 3 : 2] / 2, s[(i / 16) % 2 ? 3 : 2] / 2, 4.2, 'sine', .4, musicGain); }
   if (Math.random() < (i % 4 === 0 ? .8 : .32)) tone(s[Math.floor(Math.random() * 6)] * (scaleName === 'fire' ? 1 : 2), s[0], .9, 'sine', .18, musicGain);
   if (scaleName === 'fire' && i % 4 === 0) tone(70, 40, .3, 'sine', .7, musicGain);

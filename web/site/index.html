@@ -2,29 +2,53 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pawprint Kingdom</title>
-<meta name="description" content="Play Pawprint Kingdom in your browser or download the Android app.">
+<title>Pawprint Kingdom · A 3D animal adventure</title>
+<meta name="description" content="Choose your animal hero, explore new worlds and face the bosses with a tiny pink companion. Play in your browser or download for Android.">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="stylesheet" href="page.css">
 <script type="module" src="page.js"></script>
 </head>
 <body>
 <main>
-  <h1>Pawprint Kingdom</h1>
-  <p>Six heroes. Three worlds. One small pink friend.</p>
-  <p class="go"><a class="main" href="play/">Play in the browser</a><a href="https://github.com/mdbinyameen/pawprint-kingdom/releases/latest/download/Pawprint-Kingdom.apk">Download for Android</a></p>
-  <p class="small">{{build}}</p>
-  <img src="hero.jpg" width="1264" height="869" alt="The giraffe and its pink friend in the grass, water and fire worlds.">
-  <h2>Install on an Android phone</h2>
-  <ol>
-    <li>Open this page on the phone and tap Download for Android.</li>
-    <li>Open the file. If Android asks, allow your browser to install apps.</li>
-    <li>If an older test build won't update, uninstall it first. This erases its progress.</li>
-  </ol>
-  <h2>All releases</h2>
-  <ul id="releases"><li>Loading releases.</li></ul>
-  <p class="small"><a href="privacy/">Privacy policy</a></p>
+  <header>
+    <strong>BM TECH STUDIOS</strong>
+    <nav aria-label="Preferences">
+      <button id="day" aria-pressed="false">Sunlit map</button>
+      <button id="listen" aria-pressed="false">Music off</button>
+    </nav>
+  </header>
+  <section class="intro">
+    <h1>Pawprint<br><em>Kingdom</em></h1>
+    <p>One tiny pink companion.<br>A kingdom to save.</p>
+    <a class="play" href="play/">Play in browser <span aria-hidden="true">▶</span></a>
+    <button id="download">Get the Android game</button>
+  </section>
+  <section class="trail" aria-label="Meet the first six heroes">
+    <button aria-label="Cat" aria-pressed="true">01</button>
+    <button aria-label="Dog">02</button>
+    <button aria-label="Elephant">03</button>
+    <button aria-label="Giraffe">04</button>
+    <button aria-label="T-Rex">05</button>
+    <button aria-label="Dragon">06</button>
+  </section>
+  <aside aria-live="polite">
+    <i aria-hidden="true"></i>
+    <div><small id="chapter">KINGDOM 01</small><h2 id="animal">Cat</h2><p id="story">Start in Mossway Meadow. Battle beetles with your pink companion.</p></div>
+  </aside>
+  <footer><a href="privacy/">Privacy</a><span>{{build}}</span></footer>
 </main>
+<audio src="play/meadow.mp3" loop preload="none"></audio>
+<dialog aria-labelledby="androidTitle">
+  <form method="dialog"><button aria-label="Close">×</button></form>
+  <h2 id="androidTitle">Play on Android</h2>
+  <p>This APK is the first edition of the game and plays offline. The native 3D test builds have separate saves and include the seven-wave finale. Uninstalling the app erases its local save.</p>
+  <a class="play" href="https://github.com/mdbinyameen/pawprint-kingdom/releases/latest/download/Pawprint-Kingdom.apk">Download {{edition}} APK</a>
+  <details><summary>Install on your phone</summary><p>Open the downloaded APK and follow Android’s prompts. Check the build notes before replacing an older version.</p></details>
+  <h3>Recent builds</h3>
+  <p>Check the release notes for signing and compatibility before installing a test build.</p>
+  <ul id="releases"><li>Loading releases…</li></ul>
+</dialog>
 </body>
 </html>

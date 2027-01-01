@@ -59,6 +59,14 @@ void Game::updateWar(float dt, const Input &in) {
   for (auto &f : army) {
     if (f.hero.down > 0) { if ((f.hero.down -= dt) <= 0) rise(f.hero, .5f); continue; }
     as(f, [&] { Input go = bot(); const Enemy *near = nearest(hero.pos, 24); if (!near || flat(near->pos, lead) > 40) { const V3 home = lead + V3{std::sin(hero.id * 2.4f) * (5 + hero.id * .8f), 0, std::cos(hero.id * 2.4f) * (5 + hero.id * .5f)}; const float d = flat(hero.pos, home); const V3 to = ahead(yawTo(hero.pos, home), d > 2 ? 1.f : 0.f); go = {}; go.x = to.x; go.z = to.z; } moveHero(dt, go); fight(dt); stay(hero.pos, FIELD); });
+    // Keep allies from standing directly inside the controlled hero.
+    const float gap = flat(f.hero.pos,lead);
+    if (gap < 2.35f && gap > .001f) {
+      const float step = (2.35f-gap)*(1-std::exp(-dt*9))/gap;
+      f.hero.pos.x += (f.hero.pos.x-lead.x)*step;
+      f.hero.pos.z += (f.hero.pos.z-lead.z)*step;
+      stay(f.hero.pos,FIELD);
+    }
     for (auto &o : army) if (&o != &f && o.hero.down <= 0) { const float d = flat(f.hero.pos, o.hero.pos); if (d < 1.7f && d > .01f) { const float k = (1.7f - d) * .25f; f.hero.pos.x += (f.hero.pos.x - o.hero.pos.x) / d * k; f.hero.pos.z += (f.hero.pos.z - o.hero.pos.z) / d * k; } }
   }
   // Every enemy has picked one hero, and changes its mind now and then.
