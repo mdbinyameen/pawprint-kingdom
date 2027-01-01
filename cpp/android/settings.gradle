@@ -1,0 +1,4 @@
+// The phone version of the C++ game. A project of its own, so the older app in /app still builds without the C++ tools.
+pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
+rootProject.name = 'PawprintKingdomPhone'

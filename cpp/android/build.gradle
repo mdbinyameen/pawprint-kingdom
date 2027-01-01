@@ -1,0 +1,23 @@
+plugins { id 'com.android.application' version '8.11.1' }
+
+android {
+    namespace 'com.bmtechstudios.pawprintkingdom'
+    compileSdk 36
+    ndkVersion '28.2.13676358' // Its programs also run on phones with 16 KB memory pages, which Google Play asks for.
+    defaultConfig {
+        applicationId 'com.bmtechstudios.pawprintkingdom'
+        minSdk 26
+        targetSdk 36
+        versionCode((System.getenv('VERSION_CODE') ?: '1').toInteger())
+        versionName '2.0.0'
+        externalNativeBuild { cmake { arguments '-DANDROID_STL=c++_static', '-DCMAKE_BUILD_TYPE=Release'; targets 'pawprint' } }
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64' }
+    }
+    buildTypes {
+        // Full speed, but signed with a test key. It installs next to the older app and never replaces it.
+        release { applicationIdSuffix '.next'; versionNameSuffix '-test'; signingConfig signingConfigs.debug }
+    }
+    externalNativeBuild { cmake { path '../CMakeLists.txt'; version '3.31.5' } }
+    sourceSets { main { assets.srcDirs = ['../assets']; res.srcDirs = ['../../app/src/main/res'] } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
