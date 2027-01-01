@@ -26,7 +26,11 @@ struct Field {
   float operator()(V3 p) const { float d = 1e3f; for (auto &q : shapes) { if (q.l->mode == Lump::ADD) { float far = Vector3Distance(p, q.mid) - q.reach; if (far > d + q.l->k) continue; d = melt(d, away(q, p), q.l->k); } else d = -melt(-d, away(q, p), q.l->k); } return d; }
   V3 slope(V3 p, float e) const { const Field &f = *this; V3 n{f(p + V3{e, 0, 0}) - f(p - V3{e, 0, 0}), f(p + V3{0, e, 0}) - f(p - V3{0, e, 0}), f(p + V3{0, 0, e}) - f(p - V3{0, 0, e})}; float l = Vector3Length(n); return l > 1e-9f ? n / l : V3{0, 1, 0}; }
 };
-template <class F> void share(int n, F work) { int many = std::clamp(int(std::thread::hardware_concurrency()), 1, 8); std::vector<std::thread> all; for (int t = 0; t < many; t++) all.emplace_back([=] { for (int i = t; i < n; i += many) work(i); }); for (auto &t : all) t.join(); }
+template <class F> void share(int n, F work) {
+#if defined(__EMSCRIPTEN__)
+  for (int i = 0; i < n; i++) work(i); return; // A browser gives the game one thread.
+#endif
+  int many = std::clamp(int(std::thread::hardware_concurrency()), 1, 8); std::vector<std::thread> all; for (int t = 0; t < many; t++) all.emplace_back([=] { for (int i = t; i < n; i += many) work(i); }); for (auto &t : all) t.join(); }
 }
 
 SkinMesh Sculpt::build(const std::vector<Xf> &bind, const std::vector<int> &parent, float body) const {
@@ -65,4 +69,45 @@ SkinMesh Sculpt::build(const std::vector<Xf> &bind, const std::vector<int> &pare
       if (in != (g[id(x + 1, y, z)] < 0)) quad(P(x, y - 1, z - 1), P(x, y, z - 1), P(x, y, z), P(x, y - 1, z), !in); if (in != (g[id(x, y + 1, z)] < 0)) quad(P(x - 1, y, z - 1), P(x - 1, y, z), P(x, y, z), P(x, y, z - 1), !in); if (in != (g[id(x, y, z + 1)] < 0)) quad(P(x - 1, y - 1, z), P(x, y - 1, z), P(x, y, z), P(x - 1, y, z), !in); }
   }
   if (out.v.size() > 65000) TraceLog(LOG_WARNING, "A body has too many points: %i", int(out.v.size())); return out;
+}
+
+// ---- Finished bodies for the browser. Neighbours are alike, so only the differences are kept, and bytes of one kind stand together: that packs about ten times smaller. The way the skin faces is worked out again from its triangles.
+#include <cstdio>
+#include <cstring>
+namespace skins {
+struct Stamp { int lumps, joints, points, corners; double sum; V3 lo, size; float top, none; };
+static_assert(sizeof(Stamp) == 56);
+static const char NAME[8] = {'P', 'A', 'W', 'S', 'K', 'I', 'N', '2'}; enum { PLANES = 18 };
+static bool writing = false; static std::vector<unsigned char> book; static size_t at = 0;
+static Stamp stampOf(const Sculpt &s, const std::vector<Xf> &bind, float fine) {
+  Stamp q{}; q.lumps = int(s.lumps.size()); q.joints = int(bind.size()); q.sum = fine * 1000; int i = 1;
+  for (auto &l : s.lumps) { const float all[] = {float(l.mode), float(l.joint), float(l.layer), l.local.x.x, l.local.x.y, l.local.y.z, l.local.z.x, l.local.p.x, l.local.p.y, l.local.p.z, l.r.x, l.r.y, l.r.z, l.a.x, l.a.y, l.a.z, l.b.x, l.b.y, l.b.z, l.ra, l.rb, l.k, l.c.r, l.c.g, l.c.b, l.gloss, l.corner}; for (float v : all) q.sum += double(v) * (1 + i++ % 97); }
+  for (auto &b : bind) for (float v : {b.p.x, b.p.y, b.p.z, b.x.x, b.y.z, b.z.x}) q.sum += double(v) * (1 + i++ % 97); // Where the joints are counts too.
+  return q;
+}
+void record() { writing = true; book.assign(NAME, NAME + 8); }
+bool recording() { return writing; }
+static size_t bytesOf(const Stamp &q) { return size_t(q.points) * PLANES + size_t(q.corners) * 2; }
+/** Three numbers for where, one for how shiny, four for the colour, four joints and three weights. The fourth weight is what is left. */
+void keep(const Sculpt &s, const std::vector<Xf> &bind, float fine, const SkinMesh &m) {
+  if (!writing) return; Stamp q = stampOf(s, bind, fine); q.points = int(m.v.size()); q.corners = int(m.i.size()); V3 lo{1e9f, 1e9f, 1e9f}, hi{-1e9f, -1e9f, -1e9f}; q.top = .01f; for (auto &v : m.v) { lo = Vector3Min(lo, v.p); hi = Vector3Max(hi, v.p); for (float c : v.col) q.top = std::max(q.top, c); } q.lo = lo; q.size = Vector3Max(hi - lo, {1e-4f, 1e-4f, 1e-4f});
+  const size_t n = m.v.size(); std::vector<unsigned char> out(bytesOf(q)); int was[3] = {}, tint[4] = {}; auto byte = [](float v) { return int(std::lround(clamp01(v) * 255)); };
+  for (size_t i = 0; i < n; i++) { const SkinVertex &v = m.v[i]; const float p[] = {(v.p.x - lo.x) / q.size.x, (v.p.y - lo.y) / q.size.y, (v.p.z - lo.z) / q.size.z}; size_t k = 0; auto put = [&](int b) { out[k++ * n + i] = (unsigned char)b; };
+    for (int a = 0; a < 3; a++) { const int now = int(std::lround(clamp01(p[a]) * 4095)), d = now - was[a], z = d < 0 ? -d * 2 - 1 : d * 2; was[a] = now; put(z); put(z >> 8); } put(byte(v.gloss)); for (int a = 0; a < 4; a++) { const int now = byte(std::sqrt(std::max(0.f, v.col[a]) / q.top)); put(now - tint[a]); tint[a] = now; } for (float j : v.joint) put(int(j)); for (int a = 0; a < 3; a++) put(byte(v.weight[a])); }
+  int last = 0; const size_t c = m.i.size(), from = n * PLANES; for (size_t i = 0; i < c; i++) { const int d = int(m.i[i]) - last, z = d < 0 ? -d * 2 - 1 : d * 2; last = m.i[i]; if (z > 65535) { TraceLog(LOG_WARNING, "This body is too big to keep"); return; } out[from + i] = (unsigned char)z; out[from + c + i] = (unsigned char)(z >> 8); }
+  const auto *b = reinterpret_cast<const unsigned char *>(&q); book.insert(book.end(), b, b + sizeof q); book.insert(book.end(), out.begin(), out.end());
+}
+bool save(const char *file) { writing = false; FILE *f = std::fopen(file, "wb"); if (!f) return false; const bool ok = std::fwrite(book.data(), 1, book.size(), f) == book.size(); std::printf("%i bytes of finished bodies\n", int(book.size())); return std::fclose(f) == 0 && ok; }
+bool open(const char *file) {
+  FILE *f = std::fopen(file, "rb"); if (!f) return false; std::fseek(f, 0, SEEK_END); const long n = std::ftell(f); std::rewind(f); book.resize(size_t(std::max(0l, n))); const bool ok = std::fread(book.data(), 1, book.size(), f) == book.size() && n > 8 && !std::memcmp(book.data(), NAME, 8); std::fclose(f); at = 8; if (!ok) book.clear(); return ok;
+}
+bool take(const Sculpt &s, const std::vector<Xf> &bind, float fine, SkinMesh &to) {
+  if (writing || at + sizeof(Stamp) > book.size()) return false; Stamp q; std::memcpy(&q, &book[at], sizeof q); if (q.points < 0 || q.corners < 0 || q.points > 65535) return false; const unsigned char *b = &book[at] + sizeof q; if (bytesOf(q) > book.size() - at - sizeof q) return false; at += sizeof q + bytesOf(q);
+  const Stamp want = stampOf(s, bind, fine); if (want.lumps != q.lumps || want.joints != q.joints || std::fabs(want.sum - q.sum) > .05) { TraceLog(LOG_WARNING, "A finished body is out of date, so it is made again (%.4f, not %.4f). Run --bake.", want.sum, q.sum); return false; }
+  const size_t n = size_t(q.points), c = size_t(q.corners), from = n * PLANES; to.v.assign(n, SkinVertex{}); to.i.resize(c); int was[3] = {}; unsigned char tint[4] = {}; auto un = [](int z) { return z & 1 ? -(z + 1) / 2 : z / 2; };
+  for (size_t i = 0; i < n; i++) { SkinVertex &v = to.v[i]; size_t k = 0; auto get = [&] { return int(b[k++ * n + i]); }; float p[3]; for (int a = 0; a < 3; a++) { const int low = get(); was[a] += un(low | get() << 8); p[a] = was[a] / 4095.f; } v.p = {q.lo.x + p[0] * q.size.x, q.lo.y + p[1] * q.size.y, q.lo.z + p[2] * q.size.z}; v.gloss = get() / 255.f; for (int a = 0; a < 4; a++) { tint[a] = (unsigned char)(tint[a] + get()); const float t = tint[a] / 255.f; v.col[a] = t * t * q.top; } for (float &j : v.joint) j = float(get()); /* The weights must add up to exactly one, or a body far from the middle of the world is torn apart. */ int part[4] = {}, all = 0; for (int a = 0; a < 3; a++) all += part[a] = get(); part[3] = 255 - all; if (part[3] <= 2) part[3] = 0; else all = 255; for (int a = 0; a < 4; a++) v.weight[a] = all > 0 ? float(part[a]) / float(all) : a == 0 ? 1.f : 0.f; }
+  int last = 0; for (size_t i = 0; i < c; i++) { last += un(b[from + i] | b[from + c + i] << 8); if (last < 0 || last >= q.points) { to = {}; return false; } to.i[i] = (unsigned short)last; }
+  for (size_t i = 0; i + 2 < c; i += 3) { SkinVertex &x = to.v[to.i[i]], &y = to.v[to.i[i + 1]], &z = to.v[to.i[i + 2]]; const V3 f = Vector3CrossProduct(y.p - x.p, z.p - x.p); x.n = x.n + f; y.n = y.n + f; z.n = z.n + f; } for (auto &v : to.v) { const float l = Vector3Length(v.n); v.n = l > 1e-12f ? v.n / l : V3{0, 1, 0}; }
+  return true;
+}
 }

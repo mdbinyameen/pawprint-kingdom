@@ -13,6 +13,13 @@ struct SkinMesh { std::vector<SkinVertex> v; std::vector<unsigned short> i; };
 
 Xf inverse(const Xf &t);
 
+/** Finished bodies in a file, so a browser does not have to sculpt them. They are kept in the order in which they are made, and each one carries a stamp of its shapes: after a change that body is simply sculpted again. */
+class Sculpt;
+namespace skins {
+  void record(); bool recording(); bool save(const char *file); bool open(const char *file);
+  /** The next finished body if it fits these shapes. */ bool take(const Sculpt &s, const std::vector<Xf> &bind, float fine, SkinMesh &to); void keep(const Sculpt &s, const std::vector<Xf> &bind, float fine, const SkinMesh &m);
+}
+
 class Sculpt {
 public:
   std::vector<Lump> lumps;

@@ -48,6 +48,19 @@ static int32_t listen(android_app *app, AInputEvent *e) {
 void touchOpen(void *) { android_app *app = GetAndroidApp(); before = app->onInputEvent; app->onInputEvent = listen; }
 void touchBegin() {}
 void touchRoute(int id, FingerEvent what, float x, float y) { if (playing || what != FINGER_DOWN) fingerEvent(id, what, x, y); }
+#elif defined(__EMSCRIPTEN__)
+#include <emscripten.h>
+// The page reports every finger. In a menu the first finger is turned into mouse events, and the press is seen for one whole picture before it is let go.
+static int mouseFinger = 0; static bool letGo = false, noticed = false; static float lastX = 0, lastY = 0;
+EM_JS(void, mouse, (int what, float x, float y), { const c = Module.canvas, b = c.getBoundingClientRect(), at = { clientX: b.left + x * b.width / c.width, clientY: b.top + y * b.height / c.height, button: 0, bubbles: true }; c.dispatchEvent(new MouseEvent(['mousedown', 'mousemove', 'mouseup'][what], at)); });
+void touchRoute(int id, FingerEvent what, float x, float y) {
+  if (mouseFinger && id == mouseFinger && !letGo) { if (what == FINGER_UP) letGo = true; else { lastX = x; lastY = y; mouse(1, x, y); } }
+  else if (playing || std::any_of(all.begin(), all.end(), [&](const Finger &f) { return f.id == id; })) fingerEvent(id, what, x, y);
+  else if (what == FINGER_DOWN && !mouseFinger) { mouseFinger = id; noticed = false; lastX = x; lastY = y; mouse(1, x, y); mouse(0, x, y); }
+}
+void touchOpen(void *) {}
+void touchBegin() { if (letGo && noticed) { letGo = false; mouseFinger = 0; mouse(2, lastX, lastY); } noticed = mouseFinger != 0; }
+extern "C" EMSCRIPTEN_KEEPALIVE void webFinger(int id, int what, float x, float y) { touchRoute(id, FingerEvent(what), x, y); }
 #else
 void touchOpen(void *) {}
 void touchBegin() {}
