@@ -21,31 +21,35 @@
   </header>
   <section class="intro">
     <h1>Pawprint<br><em>Kingdom</em></h1>
-    <p>One tiny pink companion.<br>A kingdom to save.</p>
-    <a class="play" href="play/">Play in browser <span aria-hidden="true">▶</span></a>
-    <button id="download">Get the Android game</button>
+    <p>Twelve heroes. Two galaxies.<br>Seven waves in the finals.</p>
+    <a class="play" href="https://github.com/mdbinyameen/pawprint-kingdom/releases/download/phone-test-4/Pawprint-Kingdom-phone.apk">Android 2.0 test APK ↓</a>
+    <a class="classic" href="play/">Play classic 1.0 in browser</a>
+    <button id="download">Install help &amp; other builds</button>
   </section>
-  <section class="trail" aria-label="Meet the first six heroes">
+  <section class="trail" aria-label="First galaxy and finals">
     <button aria-label="Cat" aria-pressed="true">01</button>
     <button aria-label="Dog">02</button>
     <button aria-label="Elephant">03</button>
     <button aria-label="Giraffe">04</button>
-    <button aria-label="T-Rex">05</button>
-    <button aria-label="Dragon">06</button>
+    <button aria-label="Rabbit">05</button>
+    <button aria-label="Finals">06</button>
   </section>
   <aside aria-live="polite">
     <i aria-hidden="true"></i>
     <div><small id="chapter">KINGDOM 01</small><h2 id="animal">Cat</h2><p id="story">Start in Mossway Meadow. Battle beetles with your pink companion.</p></div>
   </aside>
-  <footer><a href="privacy/">Privacy</a><span>{{build}}</span></footer>
+  <footer><a href="privacy/">Privacy</a><span>Android 2.0.0 · Test 4</span></footer>
 </main>
 <audio src="play/meadow.mp3" loop preload="none"></audio>
 <dialog aria-labelledby="androidTitle">
   <form method="dialog"><button aria-label="Close">×</button></form>
-  <h2 id="androidTitle">Play on Android</h2>
-  <p>This APK runs the browser edition offline. The native 3D test builds have separate saves and include the seven-wave finale. Uninstalling the app erases its local save.</p>
-  <a class="play" href="https://github.com/mdbinyameen/pawprint-kingdom/releases/latest/download/Pawprint-Kingdom.apk">Download {{edition}} APK</a>
-  <details><summary>Install on your phone</summary><p>Open the downloaded APK and follow Android’s prompts. Check the build notes before replacing an older version.</p></details>
+  <h2 id="androidTitle">Android 2.0 test</h2>
+  <p>Open the downloaded APK on Android 8 or newer. The test app installs alongside the classic edition. Each has its own saves. Uninstalling erases that app’s progress.</p>
+  <p>Use <b>Pawprint Kingdom (test)</b> for the campaign. Close it and open <b>Final battle (test)</b> for a shortcut to the seven waves.</p>
+  <a href="https://github.com/mdbinyameen/pawprint-kingdom/releases/tag/phone-test-4">Native 2.0 release notes and checksum</a>
+  <details><summary>Classic WebView edition · {{build}}</summary><p>This older game follows the browser campaign and has no seven-wave finals.</p>
+    <a href="https://github.com/mdbinyameen/pawprint-kingdom/releases/latest/download/Pawprint-Kingdom.apk">Download classic {{edition}} APK</a>
+  </details>
   <h3>Recent builds</h3>
   <p>Check the release notes for signing and compatibility before installing a test build.</p>
   <ul id="releases"><li>Loading releases…</li></ul>

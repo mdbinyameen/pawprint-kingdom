@@ -59,3 +59,8 @@ dialog a:not(.play){color:#91f7ff}
   aside{width:100%}
   aside i{width:76px}
 }
+
+.classic {display:block;background:#081731eb;border:1px solid #ffffff57;border-radius:12px;text-decoration:none;font-weight:800;padding:.8em .35em;font-size:clamp(13px,1.2vw,16px)}
+#download {font-size:13px;background:transparent;border:0;padding:4px;text-decoration:underline;text-underline-offset:3px;text-shadow:0 1px 4px black}
+aside .finals {background:var(--gold);color:#0c1933;border-radius:50%;display:grid;place-items:center;font-size:32px;font-weight:1000}
+@media(max-height:430px) and (orientation:landscape){.intro{gap:5px}.intro h1{font-size:10vh}.intro p{font-size:12px}.classic{padding:6px}.intro .play{font-size:13px}}

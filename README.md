@@ -15,7 +15,7 @@ The app has no permissions, no internet access, no ads and no tracking. The offl
 
 ## Native game
 
-The C++ edition in `cpp/` has its own progression, controls and saves. Its Android test package installs alongside the browser-based Android edition. The public download and GitHub Pages use the browser-based edition. The native build includes a seven-wave battle, a second galaxy and optional locally rendered boost mini-games.
+The C++ edition in `cpp/` has its own progression, controls and saves. Its Android test package installs alongside the browser-based Android edition. The primary Android download is the [native 2.0 test APK](https://github.com/mdbinyameen/pawprint-kingdom/releases/tag/phone-test-4). The browser and classic Android download use the 1.0 edition. The native build includes a seven-wave battle, a second galaxy and optional locally rendered boost mini-games.
 
 Build with CMake 3.24 or newer and a C++20 compiler. The first configure downloads pinned raylib sources.
 
