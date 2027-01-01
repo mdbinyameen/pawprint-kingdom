@@ -36,7 +36,7 @@ jobs:
         with: { gradle-version: '8.13', cache-disabled: true }
       - run: npm ci --ignore-scripts
       - run: npm run vendor
-      - run: npm test
+      - run: npm test && node tests/menu.mjs
       - run: gradle --no-daemon lintDebug assembleDebug
       - name: The app must ask for no permissions
         run: |

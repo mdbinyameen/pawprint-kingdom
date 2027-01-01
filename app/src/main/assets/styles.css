@@ -39,7 +39,6 @@ button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visi
 #caption{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);margin:0;font-weight:800;font-size:clamp(16px,2.6vw,24px);text-shadow:0 2px 6px #000;width:70vw;text-align:center}
 .screen{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:12px;padding:20px max(7vw,env(safe-area-inset-left));background:linear-gradient(90deg,rgba(8,26,33,.86),rgba(8,26,33,.45) 48%,transparent 76%);overflow:auto}
 h1{font-size:clamp(38px,8vw,84px);line-height:.95;margin:0;font-weight:900;text-wrap:balance}h2{margin:0;font-size:30px}.lead{font-size:clamp(16px,2.2vw,21px);margin:0}.keys{margin:0;font-size:14px;max-width:44ch}
-#runs{list-style:none;display:flex;gap:10px;margin:0;padding:0;flex-wrap:wrap}#runs button{padding:.45em .9em;font-size:15px}#runs .locked{cursor:not-allowed;color:#e4eef0;background:rgba(8,26,33,.78);box-shadow:none;border:2px dashed rgba(255,248,236,.5)}#runs .locked:active{transform:none}.lock{display:inline-block;position:relative;width:14px;height:11px;margin:0 9px -1px 0;border-radius:3px;background:#ffd84d}.lock::before{content:"";position:absolute;left:2px;bottom:9px;width:6px;height:7px;border:2px solid #ffd84d;border-bottom:0;border-radius:6px 6px 0 0}
 #closed{z-index:6;background:#061219;align-items:center;text-align:center}#next .lead{max-width:34ch}.stack{display:flex;gap:12px;flex-wrap:wrap}
 dialog{border:0;border-radius:20px;padding:24px;background:var(--paper);color:var(--ink);width:min(460px,92vw);max-height:92vh;overflow:auto;box-shadow:0 20px 60px #0008}dialog::backdrop{background:#061219b8}
 dialog label{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:14px 0;font-weight:700}dialog select{padding:.4em .7em;border-radius:8px;border:2px solid var(--ink);background:#fff}input[type=range]{accent-color:var(--pink);width:52%}input[type=checkbox]{width:24px;height:24px;accent-color:var(--pink)}
@@ -53,3 +52,89 @@ details{margin:10px 0}summary{font-weight:700;cursor:pointer}.row{display:flex;g
 @media (pointer:coarse) and (min-width:700px) and (min-height:600px){#stick{width:176px;height:176px}#stick i{left:49px;top:49px;width:72px;height:72px}.actions{transform:scale(1.3);transform-origin:right bottom}#pauseBtn,#exitBtn,#autoBtn{font-size:20px}}
 @media (max-height:430px){.keys.keys{display:none}#stick{width:112px;height:112px}#stick i{left:26px;top:26px}h1{font-size:44px}}
 @media (orientation:portrait){#caption{bottom:72px;width:90vw}#goal{top:118px;max-width:86vw}#boss{top:112px;left:10vw;right:10vw}.status{width:52vw}}
+
+/* The two maps share the same road and card positions. */
+body { --map:url(night.jpg); --gold:#ffd05a; --cyan:#5df6ed; --navy:#09162e }
+body[data-theme=day] { --map:url(kingdom.jpg) }
+#loading,#menu {
+  background:linear-gradient(#050e24d9,transparent 35%,transparent 52%,#040b1faa 85%,#060e20),var(--map) center/100% 100%,var(--navy);
+  color:#fffae9;
+}
+#loading { position:fixed;inset:0;z-index:20;display:grid;align-content:end;gap:14px;padding:8%;background-size:cover }
+#loading p { margin:0;font-weight:750 }
+#loading progress { accent-color:var(--gold);width:100%;height:12px }
+#menu {
+  --edge:max(2.4vw,env(safe-area-inset-left),env(safe-area-inset-right));
+  display:grid;grid-template-rows:auto 1fr auto auto;align-items:center;justify-content:stretch;
+  padding:max(2.5vh,env(safe-area-inset-top)) var(--edge) max(2.5vh,env(safe-area-inset-bottom));gap:2vh;
+}
+#menu header,#menu footer {display:flex;align-items:center;gap:1vw;justify-content:space-between}
+#menu header {padding-right:60px;align-items:flex-start}
+#menu h1 {font-size:clamp(22px,min(4vw,6vh),56px);letter-spacing:-.04em;text-shadow:0 2px 6px #061226}
+#menu .lead {color:#ffe6a0;margin-top:.6em;text-shadow:0 1px 4px black;font-size:clamp(12px,1.25vw,18px);font-weight:750}
+#menu .stack {justify-content:end;gap:8px;max-width:55%}
+#menu button {border-radius:10px;padding:.7em 1.1em;font-size:clamp(13px,1.25vw,18px)}
+#menu button:enabled:hover {outline:2px solid white;outline-offset:2px}
+#menu footer {grid-row:4;background:#08172df5;border:1px solid #ffffff38;border-radius:16px;padding:1.5vh 1.5vw}
+#menu footer div {margin-right:auto;display:grid;font-size:clamp(15px,1.8vw,26px)}
+#destination {color:var(--gold);font-size:.77em}
+#menu #playBtn {background:var(--gold);font-size:clamp(16px,2vw,26px);min-width:18vw;padding:.55em 1em}
+#menu #newBtn {background:transparent;color:#fff;box-shadow:none}
+#runs {grid-row:3;list-style:none;padding:0;margin:0 auto;width:min(100%,150vh);display:grid;grid-template-columns:repeat(6,1fr);gap:min(1.25vw,16px)}
+#runs button {
+  position:relative;display:grid;justify-items:center;align-content:center;width:100%;padding:.8vh .2vw 1.3vh;
+  background:#0a1931ef;border:1px solid #bfdcf577;color:#fff;box-shadow:0 5px 15px #02051142;
+  font-size:clamp(12px,min(1.52vw,2.65vh),21px);transition:transform .16s;
+}
+#runs button[aria-pressed=true] {background:linear-gradient(#116077ee,#08263d);border:2px solid var(--cyan);box-shadow:0 0 17px #16f8ec55}
+#runs button:enabled:hover {transform:translateY(-4px)}
+#runs button:before {content:attr(data-number);position:absolute;top:.5em;left:.6em;color:var(--gold);font-size:.8em}
+#runs i {background:url(heroes.png) no-repeat;background-size:600% 300%;width:min(11vw,15vh);aspect-ratio:1}
+#runs button:disabled i {filter:saturate(.55) brightness(.85)}
+#runs small {font-size:.84em;color:var(--cyan);margin-top:.25em}
+#runs button:disabled small {color:#d3deea}
+#runs button:disabled,#route button:disabled {cursor:default}
+#route {position:absolute;inset:0;pointer-events:none}
+#route button {position:absolute;pointer-events:auto;transform:translate(-50%,-50%);background:var(--navy);color:#fff;border-radius:50%;border:2px solid #fff;padding:0;width:clamp(28px,5.2vh,56px);aspect-ratio:1}
+#route button[aria-pressed=true] {border-color:var(--gold);color:var(--gold);box-shadow:0 0 0 5px #ffbc4859}
+#route :nth-child(1){left:28%;top:55%}
+#route :nth-child(2){left:40%;top:51%}
+#route :nth-child(3){left:53%;top:48%}
+#route :nth-child(4){left:63%;top:43%}
+#route :nth-child(5){left:56%;top:36%}
+#route :nth-child(6){left:67%;top:29%}
+#settings {color-scheme:light}
+#settings select {min-width:0;max-width:62%}
+@media (orientation:portrait) {
+  #menu {background-size:cover;gap:12px;padding-inline:4vw}
+  #menu header {display:grid;padding-right:40px;gap:12px}
+  #menu .stack {max-width:none;justify-content:start}
+  #menu h1 {font-size:clamp(22px,7.5vw,46px)}
+  #menu .lead {font-size:14px}
+  #route {display:none}
+  #runs {grid-template-columns:repeat(3,1fr);gap:9px}
+  #runs i {width:min(22vw,13vh)}
+  #runs button {font-size:clamp(13px,3.5vw,19px)}
+  #menu footer {padding:10px;flex-wrap:wrap}
+  #menu footer div {max-width:48%}
+  #menu #newBtn {padding:.4em}
+}
+@media (max-height:480px) {
+  #menu header {padding-right:56px}
+  #menu .stack {max-width:58%}
+  #menu button {padding:.55em .75em}
+  #menu .lead {margin-top:4px}
+  #menu footer {padding:5px 10px}
+  #route button {font-size:11px}
+  #runs button {font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){#runs button{transition:none}}
+@media (orientation:landscape) and (max-height:500px) {
+  #runs {width:100%;gap:6px}
+  #menu #runs button {padding:2px;font-size:clamp(10px,1.65vw,13px);height:26vh;min-height:80px}
+  #runs i {width:min(10vw,14vh)}
+  #menu #route button {padding:0;width:24px}
+  #route :nth-child(1) {top:51%}
+  #route :nth-child(2) {top:47%}
+  #route :nth-child(3) {top:44%}
+}
