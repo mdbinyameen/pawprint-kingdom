@@ -43,7 +43,7 @@ pins.forEach((pin,i) => {
     const portrait = document.querySelector('aside i');
     portrait.classList.toggle('finals',i === 5);
     portrait.textContent = i === 5 ? 'VS' : '';
-    portrait.style.backgroundPosition = i === 4 ? '0 50%' : (i*20) + '% 0';
+    portrait.style.backgroundPosition = i === 4 ? '0 100%' : (i*20) + '% 0';
   };
 });
 document.querySelector('#download').onclick = () => {

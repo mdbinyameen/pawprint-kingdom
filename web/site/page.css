@@ -1,6 +1,6 @@
 *{box-sizing:border-box}
-body{margin:0;color:#fff9ec;background:#09162c;font:600 16px/1.4 system-ui,sans-serif;--gold:#ffda69;--art:url(play/night.jpg)}
-body.day{--art:url(play/kingdom.jpg)}
+body{margin:0;color:#fff9ec;background:#09162c;font:600 16px/1.4 system-ui,sans-serif;--gold:#ffda69;--art:url(night.jpg)}
+body.day{--art:url(kingdom.jpg)}
 main{position:relative;isolation:isolate;height:100svh;min-height:510px;display:grid;grid-template-columns:37% 1fr;grid-template-rows:auto 1fr auto;padding:3vh 4vw;gap:2vh;background:linear-gradient(90deg,#07112aee,#07112a88 27%,transparent 55%),linear-gradient(#070d2270,transparent 22%,transparent 66%,#07112ac9),var(--art) center/100% 100%}
 a,button,summary{color:inherit;cursor:pointer;font:inherit;touch-action:manipulation}
 button,.play{border:1px solid #ffffff57;background:#081731eb;border-radius:12px;padding:.7em 1.2em;font-weight:800;text-decoration:none}
@@ -26,7 +26,7 @@ em{color:var(--gold);font-style:normal}
 .trail :nth-child(5){left:57%;top:36%}
 .trail :nth-child(6){left:68%;top:26%}
 aside{justify-self:end;align-self:end;width:min(410px,47vw);display:flex;align-items:center;gap:1em;padding:16px;background:#071630eb;border:1px solid #99deff87;border-radius:18px}
-aside i{flex:none;width:min(120px,11vw);aspect-ratio:1;background:url(play/heroes.png) no-repeat;background-size:600% 300%}
+aside i{flex:none;width:min(120px,11vw);aspect-ratio:1;background:url(heroes.png) no-repeat;background-size:600% 200%;border-radius:50%;box-shadow:0 0 0 2px #ffffff75}
 aside small{color:#69e8ee}
 aside p{font-size:14px;color:#d7e3f4;min-height:4.2em}
 footer{font-size:12px;color:#dce9ff}

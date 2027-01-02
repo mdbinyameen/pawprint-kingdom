@@ -45,6 +45,14 @@ jobs:
           if grep -q '^uses-permission' permissions.txt; then echo "Unexpected permission"; exit 1; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: test-apk, path: app/build/outputs/apk/debug/app-debug.apk, if-no-files-found: error }
+      - name: Build the browser version of the new game
+        run: |
+          git clone -q --depth 1 --branch 7.0.5 https://github.com/emscripten-core/emsdk "$RUNNER_TEMP/emsdk"
+          test "$(git -C "$RUNNER_TEMP/emsdk" rev-parse HEAD)" = 5ae2b4675db7bf3f066f9b2c74f6e45837e2c0dd
+          "$RUNNER_TEMP/emsdk/emsdk" install 7.0.5 && "$RUNNER_TEMP/emsdk/emsdk" activate 7.0.5
+          . "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          emcmake cmake -S cpp -B out/web -DCMAKE_BUILD_TYPE=Release
+          cmake --build out/web --target pawprint -j "$(nproc)"
       - name: Build the web page
         env:
           SIGNING: ${{ vars.SIGNING }}

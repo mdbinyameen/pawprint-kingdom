@@ -1,0 +1,9 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #081a21; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#canvas { position: fixed; inset: 0; width: 100% !important; height: 100% !important; display: block; outline: none; touch-action: none; }
+#cover { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 20px; background: linear-gradient(0deg,#050a20ed, #061432a6),url(../night.jpg) center/cover; color: #fff8ec; font: 18px system-ui, sans-serif; text-align: center; }
+#cover[hidden], [hidden] { display: none !important; }
+h1 { margin: 0; font-size: clamp(32px, 7vmin, 64px); }
+p { margin: 0; max-width: 30em; }
+#bar { width: min(420px, 80vw); height: 14px; border-radius: 7px; background: #1d3b45; overflow: hidden; }
+#done { width: 0; height: 100%; border-radius: 7px; background: #ffcf56; transition: width .2s; }
+button { padding: 12px 26px; border: 0; border-radius: 14px; background: #ffcf56; color: #14242b; font: 600 20px system-ui, sans-serif; cursor: pointer; }

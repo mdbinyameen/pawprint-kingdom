@@ -1,4 +1,5 @@
 #include "rig.h"
+#include "place.h"
 
 /** Watchful animal eyes: a dark rim, a coloured iris, a slit pupil, one light, and a heavy upper lid. */
 void Rig::eyes(int j, float x, float y, float z, float r, Tint c) {
@@ -10,7 +11,7 @@ void Rig::ease(std::vector<Joint> &shown, float k) {
 }
 void Rig::wrap() {
   std::vector<Joint> held = rest; for (auto &b : bend) held[b.first].rot = b.second; std::vector<Xf> w(rest.size()); std::vector<int> parent; back.resize(rest.size());
-  for (size_t i = 0; i < held.size(); i++) { const Joint &q = held[i]; w[i] = q.parent < 0 ? Xf{} : w[q.parent] * euler(q.rot, q.pos); back[i] = inverse(w[i]); parent.push_back(q.parent); } made = skin.build(w, parent, fine);
+  for (size_t i = 0; i < held.size(); i++) { const Joint &q = held[i]; w[i] = q.parent < 0 ? Xf{} : w[q.parent] * euler(q.rot, q.pos); back[i] = inverse(w[i]); parent.push_back(q.parent); } if (!skins::take(skin, w, fine, made)) made = skin.build(w, parent, WEB || skins::recording() ? fine * 1.35f : fine); skins::keep(skin, w, fine, made);
 }
 void Rig::bright(int j, float x, float y, float z, float r, float out, Tint look) {
   for (float s : {-1.f, 1.f}) { Xf face = euler({0, s * out, 0}, {s * x, y, z}); auto put = [&](V3 p, V3 size, Tint c, float glow, float gloss) { parts.push_back({j, BALL, sized(face * euler({0, 0, 0}, p), size), c, glow, gloss}); }; put({0, 0, 0}, {r, r * 1.3f, r * .5f}, look, 0, 1); put({r * .3f, r * .5f, r * .42f}, {r * .34f, r * .36f, r * .14f}, Tint(1.f, 1.f, 1.f), .9f, 0); put({-r * .34f, -r * .52f, r * .4f}, {r * .16f, r * .16f, r * .08f}, Tint(.7f, .85f, .9f), .35f, 0); }
