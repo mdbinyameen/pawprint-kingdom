@@ -5,7 +5,7 @@ function mapTheme(sunlit) {
   day.setAttribute('aria-pressed',String(sunlit));
   day.textContent = sunlit ? 'Moonlit map' : 'Sunlit map';
 }
-try { mapTheme(JSON.parse(localStorage.getItem('heartpaw.settings'))?.theme === 'day'); } catch {}
+try { mapTheme(JSON.parse(localStorage.getItem('heartpaw.settings'))?.theme !== 'night'); } catch {}
 day.onclick = () => {
   mapTheme(!document.body.classList.contains('day'));
   try {
