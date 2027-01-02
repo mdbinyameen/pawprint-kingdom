@@ -8,7 +8,7 @@ An offline 3D action game for Android. Travel with a pink companion, choose hero
 - Classic balance: every health, damage and level number is in `app/src/main/assets/js/rules.js`.
 - Preview the classic WebView edition on Windows without Node: `powershell -ExecutionPolicy Bypass -File tools/serve.ps1`, then open `http://localhost:8123`.
 - Test: `npm ci && npm run vendor && npm test && node tests/menu.mjs && node tests/smoke.mjs` (needs Chrome).
-- Build: `gradle assembleDebug` with JDK 21, Gradle 8.13 and Android SDK 36.
+- Build: `gradle assembleDebug` with JDK 21, Gradle 9.6.0 and Android SDK 36.
 - Release: see [docs/releasing.md](docs/releasing.md).
 
 The app has no permissions, no internet access, no ads and no tracking. The offline game bundles original map illustrations and a Sound-generated score alongside its procedural effects and world music. three.js is used under the MIT License.

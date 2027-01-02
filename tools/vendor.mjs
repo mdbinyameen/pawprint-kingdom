@@ -9,6 +9,6 @@ function take(file) {
   if (!file.endsWith('.js')) return;
   for (const [, spec] of readFileSync(join(from, file), 'utf8').matchAll(/(?:from|import)\s*["'](\.[^"']+)["']/g)) take(join(dirname(file), spec));
 }
-take('LICENSE'); take('build/three.module.min.js');
+take('LICENSE'); take('build/three.module.js');
 for (const f of readdirSync(`${assets}/js`)) for (const [, spec] of readFileSync(`${assets}/js/${f}`, 'utf8').matchAll(/from 'three\/addons\/([^']+)'/g)) take(`examples/jsm/${spec}`);
 console.log(`vendored ${done.size} files`);

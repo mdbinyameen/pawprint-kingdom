@@ -1,6 +1,6 @@
 // Kingdom route, hero selection and game preferences.
 #include "view.h"
-static const Color PAPER{255, 248, 236, 255}, INK{20, 36, 43, 255}, ROSE{255, 194, 59, 255}, EDGE{20, 36, 43, 140}, DEEP{8, 26, 33, 199}, SUN{255, 216, 77, 255};
+static const Color PAPER{255, 248, 236, 255}, INK{42,56,39,255}, ROSE{47,91,64,255}, EDGE{61,42,19,90}, DEEP{42,56,39,199}, SUN{255, 216, 77, 255};
 static constexpr float EM = 1.27f; // The font counts its size from top to bottom, not by the letter size.
 
 float View::boldWide(const std::string &t, float size) const { return MeasureTextEx(font, t.c_str(), size * EM * unit(), size * .035f * unit()).x; }
@@ -56,15 +56,17 @@ void View::home(const Settings &s, const Game &g, bool going) {
         const int hero = slot + (far ? rules::OLD_LAST+1 : 0);
         const bool finalsCard = !far && slot == count-1;
         const float x = r.x + r.width/2;
-        const Color cyan{88,244,246,255}, accent = over ? PAPER : locked ? Color{157,178,204,255} : SUN;
-        const Color bg = i.style == PRIMARY ? Color{14,69,85,251} : Color{10,21,44,237};
+        const bool selected = i.style == PRIMARY;
+        const Color accent = selected ? PAPER : locked ? Color{111,89,60,255} : INK;
+        const Color bg = selected ? ROSE : locked ? Color{238,223,192,255} : PAPER;
+        DrawRectangleRounded({r.x,r.y+4*u,r.width,r.height},.12f,8,EDGE);
         DrawRectangleRounded(r,.12f,8,bg);
-        DrawRectangleRoundedLinesEx(r,.12f,8,(over || i.style == PRIMARY ? 3 : 1)*u,over ? PAPER : i.style == PRIMARY ? cyan : accent);
+        if (over || selected) DrawRectangleRoundedLinesEx(r,.12f,8,3*u,over ? SUN : PAPER);
         bold(TextFormat("%02i",slot+1),r.x+10*u,r.y+17*u,13,accent);
         if (locked) {
           const Vector2 lock{r.x+r.width-17*u,r.y+19*u};
-          DrawRing({lock.x,lock.y-4*u},4*u,6*u,180,360,12,SUN);
-          DrawRectangleRounded({lock.x-7*u,lock.y-4*u,14*u,11*u},.4f,6,SUN);
+          DrawRing({lock.x,lock.y-4*u},4*u,6*u,180,360,12,accent);
+          DrawRectangleRounded({lock.x-7*u,lock.y-4*u,14*u,11*u},.4f,6,accent);
         }
         if (finalsCard) {
           DrawPoly({x,r.y+69*u},6,38*u,0,SUN);
@@ -73,30 +75,30 @@ void View::home(const Settings &s, const Game &g, bool going) {
           constexpr int atlas[] = {0,1,2,3,6,9,7,8,10,4,5,11};
           int k = atlas[hero];
           DrawTexturePro(portraits,{float(k%6*192),float(k/6*192),192,192},
-                         {x-57*u,r.y+7*u,114*u,114*u},{0,0},0,locked ? Color{186,199,220,255} : WHITE);
+                         {x-57*u,r.y+7*u,114*u,114*u},{0,0},0,locked ? Color{224,214,190,255} : WHITE);
         }
         const std::string detail = locked ? std::string("Beat ") + rules::HEROES[hero-1].name :
           finalsCard ? "Battle" : TextFormat("Level %i", hero == g.who ? g.level : g.levels[hero]);
-        bold(i.text,x-boldWide(i.text,17)/2,r.y+129*u,17,PAPER);
-        text(detail.c_str(),x,r.y+155*u,18,locked ? accent : cyan);
+        bold(i.text,x-boldWide(i.text,17)/2,r.y+129*u,17,accent);
+        bold(detail,x-boldWide(detail,14)/2,r.y+154*u,14,accent);
         continue;
       }
-      const Color c = i.style == PRIMARY ? ROSE : i.style == DANGER ? Color{179, 38, 30, 255} : i.style == SOFT_ONE ? Color{225, 230, 226, 255} : PAPER, ink = i.style == PRIMARY ? Color{58, 4, 24, 255} : i.style == DANGER ? WHITE : INK; if (i.style == ROUND) { Vector2 m{r.x + r.width / 2, mid}; DrawCircleV({m.x, m.y + 4 * u}, r.width / 2, EDGE); DrawCircleV(m, r.width / 2, c); if (over) DrawRing(m, r.width / 2 + 2 * u, r.width / 2 + 5 * u, 0, 360, 40, SUN); bold(i.text, m.x - boldWide(i.text, 20) / 2, m.y, 20, ink); continue; }
+      const Color c = i.style == PRIMARY ? ROSE : i.style == DANGER ? Color{179, 38, 30, 255} : i.style == SOFT_ONE ? Color{225, 230, 226, 255} : PAPER, ink = i.style == PRIMARY ? PAPER : i.style == DANGER ? WHITE : INK; if (i.style == ROUND) { Vector2 m{r.x + r.width / 2, mid}; DrawCircleV({m.x, m.y + 4 * u}, r.width / 2, EDGE); DrawCircleV(m, r.width / 2, c); if (over) DrawRing(m, r.width / 2 + 2 * u, r.width / 2 + 5 * u, 0, 360, 40, SUN); bold(i.text, m.x - boldWide(i.text, 20) / 2, m.y, 20, ink); continue; }
       DrawRectangleRounded({r.x, r.y + 4 * u, r.width, r.height}, curve, 8, EDGE); DrawRectangleRounded(r, curve, 8, c); if (over) DrawRectangleRoundedLinesEx({r.x - 2 * u, r.y - 2 * u, r.width + 4 * u, r.height + 4 * u}, curve, 8, 3 * u, SUN); bold(i.text, r.x + (r.width - boldWide(i.text, size)) / 2, mid, size, ink); } };
   if (now == ASK) { // Nothing but the new hero in its world and the question.
     const Rectangle p = homePanel(); DrawRectangleRounded({p.x, p.y + 6 * u, p.width, p.height}, 40 * u / std::min(p.width, p.height), 10, EDGE); DrawRectangleRounded(p, 40 * u / std::min(p.width, p.height), 10, PAPER); std::string old = rules::HEROES[std::max(0, int(g.who) - 1)].name; if (g.who != rules::DRAGONET) old[0] = char(std::tolower(old[0])); /* The T-Rex keeps its capital letters. */ bold(finals ? "The finals are open!" : TextFormat("%s unlocked!", g.me().name), p.x + 24 * u, p.y + 40 * u, 30, INK); DrawTextEx(font, finals ? "The rabbit beat the last boss. Your progress is saved." : g.who == rules::OLD_LAST + 1 ? "You won the finals and reached the new galaxy!" : TextFormat("The %s beat the last boss. Your progress is saved.", old.c_str()), {p.x + 24 * u, p.y + 72 * u}, 19 * u, 0, INK); DrawTextEx(font, finals ? "All your heroes together against every enemy so far!" : g.who == rules::GORILLA ? "A new planet! Find your egg there. It may be a rainbow one." : g.who == rules::PENGUIN ? "Brrr! It is waiting on the Frozen Star." : g.who == rules::FOX ? "So warm! It is waiting on the Desert Planet." : g.who == rules::TRICERA ? "The Fossil Planet! It grows with every boss." : g.who == rules::UNICORN ? "The Rainbow Cloud! Mom unicorn is waiting. Find her egg." : g.who == rules::TREX ? "Dino Valley! It starts as a baby and grows with every boss." : g.who == rules::DRAGONET ? "High above the clouds. It grows with every boss." : g.who == rules::RABBIT ? "Off to Clover Moon! Everyone starts small again there." : "Everyone is twice as strong now, you included.", {p.x + 24 * u, p.y + 97 * u}, 19 * u, 0, INK); draw(homeItems(s, g, going), true); return; }
   Texture2D map = s.night && moonlit.id ? moonlit : kingdom;
   if (map.id) DrawTexturePro(map, {0,0,float(map.width),float(map.height)}, {0,0,W,H}, {0,0}, 0, WHITE);
-  DrawRectangleGradientV(0, 0, int(W), int(180*u), {6,29,40,210}, BLANK);
-  bold("Pawprint Kingdom", 28*u, 48*u, 36, PAPER);
+  DrawRectangleRounded({18*u,18*u,408*u,94*u},.18f,8,PAPER);
+  bold("Pawprint Kingdom", 36*u, 47*u, 32, INK);
   const int limit = g.who > rules::OLD_LAST ? int(rules::ANIMALS)-1 : rules::OLD_LAST;
   const std::string hint = g.unlocked < limit ?
     TextFormat("Finish with %s to unlock %s", rules::HEROES[g.unlocked].name, rules::HEROES[g.unlocked+1].name)
     : g.finale && limit == rules::OLD_LAST ? "Finals unlocked" : "Choose a hero on the map";
-  text(hint.c_str(), 31*u, 94*u, 23, SUN, false);
-  DrawRectangleRounded({18*u,H-108*u,W-36*u,98*u}, .44f, 10, {10,37,48,242});
-  bold(g.title(), 43*u, H-77*u, 24, PAPER);
-  text(TextFormat("Level %i   /   %s", g.level, g.world.names[0]), 43*u, H-41*u, 22, SUN, false);
+  bold(hint, 37*u, 85*u, 16, ROSE);
+  DrawRectangleRounded({18*u,H-108*u,W-36*u,98*u}, .22f, 10, PAPER);
+  bold(g.title(), 43*u, H-77*u, 24, INK);
+  bold(TextFormat("Level %i   /   %s", g.level, g.world.names[0]), 43*u, H-41*u, 17, ROSE);
   panel = NO_PANEL;
   const auto route = homeItems(s, g, going);
   const int count = limit == rules::OLD_LAST ? 6 : 7;

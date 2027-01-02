@@ -139,7 +139,7 @@ void View::caption() const {
   const float u = unit(), W = float(GetScreenWidth()), H = float(GetScreenHeight()); if (trip.fade > 0) DrawRectangle(0, 0, int(W) + 1, int(H) + 1, Fade({5, 10, 14, 255}, clamp01(trip.fade))); if (!trip.text.empty()) { if (trip.big) text(trip.text.c_str(), W / 2, H * .2f, 54, {255, 236, 140, 255}); else { const float w = boldWide(trip.text, 22) + 56 * u, y = H - 96 * u; DrawRectangleRounded({W / 2 - w / 2, y - 25 * u, w, 50 * u}, 1, 12, {8, 26, 33, 190}); bold(trip.text, W / 2 - w / 2 + 28 * u, y, 22, {255, 248, 236, 255}); } }
   const Rectangle r = skipHome(); const bool over = CheckCollisionPointRec(GetMousePosition(), r); DrawRectangleRounded({r.x, r.y + 4 * u, r.width, r.height}, 1, 10, {20, 36, 43, 140}); DrawRectangleRounded(r, 1, 10, over ? Color{255, 216, 77, 255} : Color{255, 248, 236, 255}); bold("Skip", r.x + (r.width - boldWide("Skip", 18)) / 2, r.y + r.height / 2, 18, {20, 36, 43, 255});
 }
-void View::draw(Game &g, Gfx &x, float dt, const Settings &s, bool touch) {
+void View::draw(Game &g, Gfx &x, float dt, const Settings &s, bool touch, bool hideHud) {
   if (dt > 0) notice(g);
   g.pal.side = ahead(yaw - PI / 2, 2.3f) + ahead(yaw + PI, .9f); const auto &h = g.hero; Enemy *b = g.boss(); float want = std::array<float, ANGLES>{g.war.on ? 15.f : b ? 12.5f : 9.5f, 5.2f, 17, 17, 9.5f}[angle]; const float grown = g.size(), more = std::max(0.f, grown - 1); want = std::max(3.5f, want * (1 + more * .45f) + zoom); const float tilt = std::max(0.f, .08f - pitch); dist += (want - dist) * std::min(1.f, dt * 4); V3 look = h.pos + V3{0, 1.7f + more * 1.5f, 0}; // The chase view looks down over the squad while keeping the manual angles intact.
   const float elevation = pitch + (g.war.on && angle == BEHIND ? .19f*(1-smooth(.5f,1.f,pitch)) : 0.f);
@@ -160,7 +160,7 @@ void View::draw(Game &g, Gfx &x, float dt, const Settings &s, bool touch) {
   }
   if (s.shake) { float a = g.trauma * g.trauma; c.position += V3{std::sin(g.time * 71), std::sin(g.time * 83 + 1), std::sin(g.time * 77 + 2)} * (a * .55f); c.target += V3{std::sin(g.time * 67 + 3), std::sin(g.time * 91), 0} * (a * .3f); }
   frame = dt > 0 ? dt : 1 / 240.f; scene(g, x); effects(g, x); for (int i = 0; i < 46; i++) { auto wrap = [](float a) { return a - std::floor(a); }; V3 o{wrap(i * .618f + g.time * .012f + std::sin(g.time * .3f + i) * .01f - h.pos.x / 34) - .5f, wrap(i * .377f + g.time * .015f) * .22f, wrap(i * .739f - h.pos.z / 34) - .5f}; if (g.element()) o.y = wrap(i * .377f + g.time * (.09f + (i % 4) * .02f)) * .3f - .02f; V3 q = V3{h.pos.x, h.pos.y, h.pos.z} + o * 34.f; /* Bubbles and embers rise. */ x.puff(q, .05f + (i % 3) * (g.element() ? .04f : .015f), g.world.wet ? Tint(.9f, 1.5f, 1.7f) : g.world.hot ? Tint(2.6f, .8f, .15f) : Tint(1.6f, 1.25f, .7f), .35f + .3f * std::sin(g.time * 1.3f + i * 2), true); } Light l = g.world.lightAt(h.pos); l.dark = g.dark; if (g.war.flash > 0) { const float q = std::min(1.f, g.war.flash) * .5f; l.sky = Tint(l.sky.r * (1 + q), l.sky.g * (1 + q * .8f), l.sky.b * (1 + q * .4f)); } if (trip.space) { l.top = Tint(0x04031c); l.mid = Tint(0x120f48); l.low = l.fog = Tint(0x2a2478); l.sun = Tint(1.1f, 1.15f, 1.5f); l.sky = Tint(.5f, .55f, .95f); } if (trip.tunnel) { l.sky = Tint(1.5f, 1.0f, .72f); l.ground = Tint(1.9f, .7f, .25f); l.fog = blend(Tint(0x3a2018), Tint(0xb04a1c), trip.depth); l.fogDensity = .022f; l.wet = 0; } x.render(c, l, g.time, h.pos, h.pos, s.shadows, s.glow); if (trip.on) { caption(); return; }
-  if (plain) return;
+  if (plain || hideHud) return;
   if (g.war.on && g.war.over) {
     float u = unit(), mid = GetScreenWidth()*.5f;
     float alpha = smooth(0,.8f,g.war.cheer);
@@ -231,8 +231,102 @@ void View::hud(Game &g, bool touch) {
   if (g.hunting() && g.nest.on) { const float dx = g.nest.pos.x - h.pos.x, dz = g.nest.pos.z - h.pos.z, a = std::atan2(dx, dz) - (yaw + PI), y = 74 * u; text(TextFormat("Find the %s egg: %.0f steps", g.who == UNICORN ? g.phase ? "purple" : "rainbow" : g.coming == RAINBOW_EGG ? "rainbow" : "black", std::max(1.f, std::hypot(dx, dz))), W / 2 + 18 * u, y, 26, {255, 236, 140, 255}); const Vector2 c{W / 2 - 178 * u, y}, f{-std::sin(a), -std::cos(a)}; DrawTriangle({c.x + f.x * 17 * u, c.y + f.y * 17 * u}, {c.x - f.x * 11 * u + f.y * 12 * u, c.y - f.y * 11 * u - f.x * 12 * u}, {c.x - f.x * 11 * u - f.y * 12 * u, c.y - f.y * 11 * u + f.x * 12 * u}, {255, 214, 77, 255}); }
   if (g.won > .5f) text(g.lastPart() ? TextFormat("%s is safe!", g.world.names[0]) : TextFormat("The next boss comes at level %i", g.now().parts[g.phase + 1].bossLevel), W / 2, H * .385f, 24, WHITE);
 }
-Rectangle View::menuRow(int i) const { float u = unit(); return {GetScreenWidth() / 2 - 190 * u, GetScreenHeight() * .19f + i * 43 * u, 380 * u, 39 * u}; }
+
+namespace {
+struct PauseSlot { int col, row, up, down, across; };
+constexpr PauseSlot slots[] = {
+#include "pause.inc"
+};
+static_assert(sizeof(slots) / sizeof(*slots) == View::ROWS);
+struct PauseLayout {
+  float w = float(GetScreenWidth()), h = float(GetScreenHeight());
+  bool tall = h > w * 1.18f;
+  float width = tall ? 404 : 784, height = tall ? 948 : 572;
+  float u = tall ? std::min(w / 424,h / 972) : std::min(w / 840, h / 640);
+  float x = w / 2 - width*u/2, y = h / 2 - height*u/2;
+  Rectangle box(float left, float top, float width, float height) const {
+    return {x + left*u, y + top*u, width*u, height*u};
+  }
+};
+}
+
+int View::menuNext(int vertical, bool across) const {
+  if (pick < 0 || pick >= ROWS) return 0;
+  auto item = slots[pick];
+  if (PauseLayout{}.tall && !across && ((vertical > 0 && item.row == 6) || (vertical < 0 && item.row == 0)))
+    item = slots[item.across];
+  return across ? item.across : vertical > 0 ? item.down : item.up;
+}
+Rectangle View::menuRow(int i) const {
+  auto item = slots[i];
+  PauseLayout p;
+  if (p.tall) return p.box(32, 162 + item.col*394 + item.row*50, 340, 44);
+  return p.box(32 + item.col*380, 162 + item.row*55, 340, 48);
+}
 void View::menu(const Settings &s, const Game &g) const {
-  DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), {6, 16, 10, 170}); text("Pawprint Kingdom", GetScreenWidth() / 2.f, GetScreenHeight() * .14f, 54, {255, 236, 140, 255}); std::string e = TextFormat("Rumble: %s", s.rumble ? "on" : "off"), a = TextFormat("Screen shake: %s", s.shake ? "on" : "off"), b = TextFormat("Effects: %s", s.sound ? "on" : "off"), c = TextFormat("Shadows: %s", s.shadows ? "on" : "off"), d = TextFormat("Glow: %s", s.glow ? "on" : "off"); std::string f = std::string("Hero: ") + g.me().name + (g.unlocked ? "" : ", more are locked"); if (g.unlocked > rules::OLD_LAST) f = std::string("Hero: ") + g.me().name; if (g.war.on) f = "Fight as another hero"; const char *t[ROWS] = {"Keep playing", g.war.on ? "Restart the battle" : "Start over", "Index", f.c_str(), a.c_str(), b.c_str(), c.c_str(), d.c_str(), e.c_str(), "Controls", "Kingdom map", s.music ? "Music: on" : "Music: off", "Quit game"};
-  for (int i = 0; i < ROWS; i++) { Rectangle r = menuRow(i); bool over = pick >= 0 ? pick == i : CheckCollisionPointRec(GetMousePosition(), r); DrawRectangleRounded(r, .16f, 8, over ? Color{150, 112, 48, 235} : i == ROWS - 1 ? Color{120, 34, 30, 225} : Color{18, 24, 28, 215}); text(t[i], r.x + r.width / 2, r.y + r.height / 2, 24, WHITE); }
+  PauseLayout p;
+  const float u = p.u, scale = u / unit();
+  const Color ink{42,56,39,255}, paper{255,248,229,255}, forest{47,91,64,255};
+  const Color muted{97,92,68,255}, edge{210,193,157,255}, rust{155,63,35,255};
+  DrawRectangle(0,0,int(p.w),int(p.h),{35,31,17,133});
+  auto panel = p.box(0,0,p.width,p.height);
+  DrawRectangleRounded(p.box(-3,5,p.width+6,p.height+3),.05f,12,{45,29,12,95});
+  DrawRectangleRounded(panel,.05f,12,paper);
+  DrawRectangleRoundedLinesEx(p.box(6,6,p.width-12,p.height-12),.04f,12,u,edge);
+  if (kingdom.id && !p.tall) {
+    // A small print of the two friends at the start of the trail.
+    const float w = float(kingdom.width), h = float(kingdom.height);
+    DrawTexturePro(kingdom,{0,h*.60f,w*.215f,h*.365f},p.box(647,16,92,88),{0,0},0,WHITE);
+    DrawRectangleLinesEx(p.box(644,13,98,94),u,edge);
+  }
+  if (portraits.id) {
+    constexpr int atlas[] = {0,1,2,3,6,9,7,8,10,4,5,11};
+    int k = atlas[g.who];
+    DrawTexturePro(portraits,{float(k%6*192),float(k/6*192),192,192},p.box(26,15,88,88),{0,0},0,WHITE);
+  }
+  auto label = [&](const char *t,float x,float y,float size,Color c) {
+    bold(t,p.x+x*u,p.y+y*u,size*scale,c);
+  };
+  label("Taking a break",130,p.tall ? 29 : 41,p.tall ? 27 : 34,ink);
+  if (p.tall) {
+    label(g.war.on ? TextFormat("%s   /   Wave %i",g.me().name,g.war.wave+1) :
+          TextFormat("%s   /   Level %i",g.me().name,g.level),131,64,16,muted);
+    label(g.world.names[g.place],131,89,16,muted);
+  } else
+    label(g.war.on ? TextFormat("%s   /   Battle wave %i",g.me().name,g.war.wave+1)
+                 : TextFormat("%s   /   Level %i   /   %s",g.me().name,g.level,g.world.names[g.place]),131,82,17,muted);
+  DrawRectangleRec(p.box(32,116,p.width-64,1),edge);
+  label("ADVENTURE",34,139,14,rust);
+  label("QUICK SETTINGS",p.tall ? 34 : 414,p.tall ? 533 : 139,14,rust);
+  const char *names[ROWS] = {"Resume",g.war.on ? "Restart battle" : "Start over","Animal index",
+    g.war.on || g.unlocked ? "Switch hero" : "Heroes locked","Screen shake","Sound effects","Shadows","Glow",
+    "Rumble","Controls","Kingdom map","Music","Quit game","HD graphics"};
+  const bool enabled[ROWS] = {false,false,false,false,s.shake,s.sound,s.shadows,s.glow,s.rumble,false,false,s.music,false,s.hd};
+  for (int i=0;i<ROWS;i++) {
+    Rectangle r=menuRow(i);
+    const float x=r.x+18*u, y=r.y+r.height/2, end=r.x+r.width-18*u;
+    bool active=pick>=0 ? pick==i : CheckCollisionPointRec(GetMousePosition(),r);
+    const bool toggle=slots[i].col, danger=i==1 || i==12;
+    if (!i || active || !toggle) {
+      Color fill = !i ? forest : active ? Color{235,215,171,255} : Color{244,233,205,255};
+      DrawRectangleRounded(r,.34f,8,fill);
+    }
+    if (toggle && slots[i].row < 6) DrawRectangleRec({r.x+16*u,r.y+r.height+2*u,r.width-32*u,u},edge);
+    if (active) DrawRectangleRoundedLinesEx(r,.34f,8,2*u,i ? forest : rust);
+    Color color = !i ? paper : danger ? rust : ink;
+    if (i==3 && !g.war.on && !g.unlocked) color=muted;
+    bold(names[i],x,y,(!i ? 23 : 18)*scale,color);
+    if (toggle) {
+      const bool on=enabled[i];
+      DrawRectangleRounded({end-46*u,y-12*u,46*u,24*u},1,12,on ? forest : Color{154,143,115,255});
+      DrawCircleV({end-(on ? 12 : 34)*u,y},9*u,paper);
+    } else if (!i) {
+      DrawTriangle({end-12*u,y-9*u},{end-12*u,y+9*u},{end+2*u,y},paper);
+    } else if (i==3 && !g.war.on && !g.unlocked) {
+      DrawRing({end-7*u,y-3*u},4*u,6*u,180,360,16,muted);
+      DrawRectangleRounded({end-15*u,y-2*u,16*u,12*u},.3f,8,muted);
+    } else {
+      for (int d : {-1,1}) DrawLineEx({end-8*u,y+d*6*u},{end-2*u,y},2.5f*u,color);
+    }
+  }
 }
