@@ -26,7 +26,7 @@ EM_ASYNC_JS(void, nextPicture, (int loading), { await new Promise(go => { if (!l
 EM_JS(void, showLoaded, (float part), { Module.ready(part); });
 EM_JS(void, showOver, (), { Module.over(); });
 /** Sharp on good screens, but never more dots than the graphics chip can fill. */
-EM_JS(int, pageSize, (int high), { const w = innerWidth, h = innerHeight, k = Math.min(devicePixelRatio || 1, Math.sqrt(1500000 / Math.max(1, w * h))); return Math.max(64, Math.round((high ? h : w) * k)); });
+EM_JS(int, pageSize, (int high), { const w = innerWidth, h = innerHeight, k = Math.min(devicePixelRatio || 1, Math.sqrt(3686400 / Math.max(1, w * h))); return Math.max(64, Math.round((high ? h : w) * k)); });
 std::string assetFile(const char *name) { return std::string("/assets/") + name; }
 std::string keptFile(const char *name) { return std::string("/save/") + name; }
 bool battleAsked() { return false; }
