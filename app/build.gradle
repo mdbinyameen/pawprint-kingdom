@@ -40,6 +40,6 @@ dependencies { implementation 'androidx.webkit:webkit:1.12.1' }
 
 tasks.named('preBuild') {
     doFirst {
-        if (!file('src/main/assets/vendor/build/three.module.min.js').exists()) throw new GradleException('Run "npm ci && npm run vendor" first')
+        if (!file('src/main/assets/vendor/build/three.module.js').exists()) throw new GradleException('Run "npm ci && npm run vendor" first')
     }
 }
