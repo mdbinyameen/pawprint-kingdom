@@ -30,8 +30,8 @@ const stories = [
   'Finish the Cat adventure to unlock Dog and unleash a mighty growl.',
   'Clear Dog’s last world to unlock Elephant and its ground-shaking stomp.',
   'Finish with Elephant to unlock Giraffe and swing at nearby enemies.',
-  'Clear Giraffe’s final boss to enter Dino Valley. Grow stronger with each boss.',
-  'Finish with T-Rex to take to the skies as Dragon and strike with your wings.'
+  'Finish with Giraffe to reach Clover Moon. Guide Rabbit past the last boss to open the finals.',
+  'Bring your heroes together. Survive seven waves to reach the next galaxy.'
 ];
 const pins = document.querySelectorAll('.trail button');
 pins.forEach((pin,i) => {
@@ -40,7 +40,10 @@ pins.forEach((pin,i) => {
     document.querySelector('#animal').textContent = pin.getAttribute('aria-label');
     document.querySelector('#chapter').textContent = 'KINGDOM ' + pin.textContent;
     document.querySelector('#story').textContent = stories[i];
-    document.querySelector('aside i').style.backgroundPosition = (i*20) + '% 0';
+    const portrait = document.querySelector('aside i');
+    portrait.classList.toggle('finals',i === 5);
+    portrait.textContent = i === 5 ? 'VS' : '';
+    portrait.style.backgroundPosition = i === 4 ? '0 100%' : (i*20) + '% 0';
   };
 });
 document.querySelector('#download').onclick = () => {
