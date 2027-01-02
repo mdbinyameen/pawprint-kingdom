@@ -1,5 +1,6 @@
 #include "place.h"
 #if defined(__ANDROID__)
+#include "raylib.h"
 #include <android_native_app_glue.h>
 #include <cstdio>
 #include <unistd.h>
@@ -7,6 +8,9 @@ extern "C" struct android_app *GetAndroidApp(void);
 std::string assetFile(const char *name) { return name; }
 std::string keptFile(const char *name) { return std::string(GetAndroidApp()->activity->internalDataPath) + "/" + name; }
 bool battleAsked() { return access(keptFile("final-battle").c_str(), F_OK) == 0; }
+bool closing() { return WindowShouldClose(); }
+void loaded(float) {}
+void fitWindow() {}
 /** The next start has to be a fresh one, so the whole program ends once Android has closed the picture. */
 void leave() {
   android_app *app = GetAndroidApp(); ANativeActivity_finish(app->activity);
